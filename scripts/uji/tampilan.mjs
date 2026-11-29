@@ -55,7 +55,13 @@ try {
   cek('Lampiran 1 — strip edisi terhapus', !a.beranda.includes('meta-strip') && !a.beranda.includes('Vol. VII'));
   cek('Lampiran 2 — foto & keterangan redaksi hilang',
     !a.beranda.includes('poet-portrait') && !/Pemimpin Redaksi<\/em>/.test(a.beranda));
-  cek('Lampiran 2 — surat redaksi tetap ada', a.beranda.includes('Surat dari Redaksi'));
+  /* Permintaan baru: isi surat dikosongkan total karena redaksi akan
+     membuatnya dari awal lewat dashboard. Bagian ini harus hilang dari
+     beranda — bukan tampil sebagai kerangka kosong. */
+  cek('Lampiran 2 — surat redaksi kosong tidak dirender',
+    !a.beranda.includes('Surat dari Redaksi') && !a.beranda.includes('class="en"'));
+  cek('Lampiran 2 — tidak ada judul kosong menggantung',
+    !/en__title[^>]*>\s*</.test(a.beranda));
   cek('Lampiran 3 — episode podcast lama hilang', !a.beranda.includes('E.41') && !a.podcast.includes('Merawat Arsip'));
   cek('Lampiran 3 — beranda memberi tahu belum ada video', a.beranda.includes('Belum ada video') || !a.beranda.includes('pc__list'));
   cek('Lampiran 3 — /podcast menampilkan keadaan kosong', a.podcast.includes('Halaman ini sedang disiapkan'));
@@ -65,7 +71,21 @@ try {
   const terisi = {
     settings: {
       ...asli.settings,
-      editorNote: { ...asli.settings.editorNote, photo: '/img/poet-portrait.jpg', photoName: 'Saraswati Dewi' },
+      editorNote: {
+        ...asli.settings.editorNote,
+        enabled: true,
+        edition: 'Edisi No. 85',
+        titleLead: 'Tentang hal-hal yang',
+        titleEm: 'bertahan',
+        titleTail: 'meski tak diminta.',
+        paragraphs: ['Paragraf pertama surat redaksi.', 'Paragraf kedua surat redaksi.'],
+        signature: '— Saraswati',
+        linkText: 'Baca surat lengkap',
+        linkHref: '/tentang',
+        photo: '/img/poet-portrait.jpg',
+        photoName: 'Saraswati Dewi',
+        photoRole: 'Pemimpin Redaksi',
+      },
     },
     contributors: {
       ...asli.contributors,
@@ -83,6 +103,9 @@ try {
   const b = bangun();
 
   cek('Terisi — foto redaksi muncul kembali', b.beranda.includes('poet-portrait'));
+  cek('Terisi — surat redaksi tampil lengkap',
+    b.beranda.includes('Surat dari Redaksi') && b.beranda.includes('Paragraf kedua surat redaksi'));
+  cek('Terisi — edisi baru terbaca', b.beranda.includes('Edisi No. 85'));
   cek('Terisi — kontributor muncul', b.beranda.includes('Nurul Hakim') && b.beranda.includes('ct__card'));
   cek('Terisi — video muncul di beranda', b.beranda.includes('dQw4w9WgXcQ'));
   cek('Terisi — thumbnail diambil dari YouTube', b.beranda.includes('i.ytimg.com'));

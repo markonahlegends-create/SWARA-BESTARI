@@ -17,45 +17,45 @@ const r = rubrikBySlug[article.rubrik];
 const rel = related(article, 3);
 const all = bySlug[article.slug];
 
-// daftar isi dari subjudul
-const slugify = (t: string) =>
-  t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-   .replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-');
-const toc = article.body
-  .filter((b: any) => b.type === 'h2')
-  .map((b: any) => ({ id: slugify(b.text), text: b.text }));
+// ── Isi artikel ──
+// Bentuk baru: HTML dari editor satu kolom. Bentuk lama: larik blok, yang
+// dikonversi ke HTML oleh ArticleBody agar tampilannya sama.
+import { bersihkanHtml } from '../../data/sanitize.js';
+import { blokLarikKeHtml } from '../../data/richtext.js';
 
-// saring blok isi, selipkan iklan setelah paragraf ke-3
-const body = article.body;
-const inserted: any[] = [];
-let paraCount = 0;
-let adInserted = false;
-for (const block of body) {
-  inserted.push(block);
-  if (block.type === 'p') {
-    paraCount++;
-    if (paraCount === 3 && !adInserted) {
-      inserted.push({ type: 'ad' });
-      adInserted = true;
-    }
-    if (paraCount === 5) {
-      inserted.push({ type: 'related' });
-    }
-  }
-}
-// Pecah `inserted` menjadi potongan isi, masing-masing diikuti satu sisipan
-// (iklan atau tautan terkait). Contoh: [p,p,p] + ad + [p,p] + related + [p].
-const potongan: { blocks: any[]; sisipan: string | null }[] = [];
-let kumpulan: any[] = [];
-for (const b of inserted) {
-  if (b.type === 'ad' || b.type === 'related') {
-    potongan.push({ blocks: kumpulan, sisipan: b.type });
-    kumpulan = [];
-  } else {
-    kumpulan.push(b);
-  }
-}
-if (kumpulan.length) potongan.push({ blocks: kumpulan, sisipan: null });
+const slugify = (t: string) =>
+  String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+   .replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-');
+
+const isiHtml = bersihkanHtml(
+  article.bodyHtml && String(article.bodyHtml).trim()
+    ? String(article.bodyHtml)
+    : blokLarikKeHtml(article.body)
+);
+
+/* Daftar isi diambil dari <h2> di dalam HTML — sama seperti WordPress, yang
+   menyusun daftar isi dari judul bagian. */
+const toc = [...isiHtml.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/gi)]
+  .map((m) => m[1].replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').trim())
+  .filter(Boolean)
+  .map((teks) => ({ id: slugify(teks), text: teks }));
+
+/* Sosok "Halo" untuk tiap H2 supaya tautan daftar isi benar-benar melompat.
+   Dilakukan pada HTML (bukan pada blok), jadi artikel lama pun ikut. */
+let nomorH2 = 0;
+const isiBertanda = isiHtml.replace(/<h2([^>]*)>/gi, (utuh, attr) => {
+  const judul = toc[nomorH2] ? toc[nomorH2].id : `bagian-${nomorH2 + 1}`;
+  nomorH2++;
+  // Jangan dobel bila sudah punya id.
+  if (/\bid\s*=/.test(attr)) return utuh;
+  return `<h2${attr} id="${judul}">`;
+});
+
+/* Iklan setelah paragraf ke-3 dan tautan terkait setelah ke-5 — seperti
+   sebelumnya, tetapi dihitung dari HTML. Empat potongan dipakai supaya
+   kedua sisipan punya tempat sendiri. */
+const jumlahParagraf = (isiBertanda.match(/<p[\s>]/gi) || []).length;
+const potongan = jumlahParagraf >= 8 ? 4 : jumlahParagraf >= 4 ? 3 : jumlahParagraf >= 2 ? 2 : 1;
 
 // Dimensi intrinsik gambar: mencegah layout shift saat gambar dimuat.
 const IMG_SIZES: Record<string, [number, number]> = {'art-gallery.jpg':[1400,939],'cover-current.jpg':[900,1117],'diskursus-forum.jpg':[1400,939],'esai-library.jpg':[1000,1241],'hero-kronik.jpg':[1800,1005],'humaniora-hands.jpg':[1400,939],'jejak-archive.jpg':[1400,939],'khazanah-temple.jpg':[1600,1073],'poet-portrait.jpg':[900,1117],'seni-brush.jpg':[1400,939]};
@@ -161,17 +161,14 @@ const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1]
             terkait dirender di antara potongan, bukan lewat slot, supaya
             posisinya persis seperti semula tanpa bergantung pada nama slot
             yang harus tetap. */}
-        {potongan.map((bagian: any, bi: number) => (
-          <Fragment>
-            <ArticleBody blocks={bagian.blocks} slugify={slugify} />
-            {bagian.sisipan === 'ad' && (
-              <div class="aprose__ad"><AdSlot format="leaderboard" /></div>
-            )}
-            {bagian.sisipan === 'related' && (
-              <RelatedInline currentSlug={article.slug} rubrik={article.rubrik} />
-            )}
+        <ArticleBody html={isiBertanda} blocks={article.body} potongan={potongan}>
+          <Fragment slot="sisipan-0">
+            <div class="aprose__ad"><AdSlot format="leaderboard" /></div>
           </Fragment>
-        ))}
+          <Fragment slot="sisipan-1">
+            <RelatedInline currentSlug={article.slug} rubrik={article.rubrik} />
+          </Fragment>
+        </ArticleBody>
 
         <!-- label & tag -->
         <footer class="aprose__foot">
@@ -567,6 +564,101 @@ const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1]
   /* ── blok isi lain yang dihasilkan editor ──
      Semua memakai skala vertikal yang sama dengan paragraf, supaya tulisan
      tetap terasa satu aliran meski isinya campuran. */
+  /* ── Isi dari editor HTML ──
+     Ritme baca yang tenang: paragraf lega, judul jelas, daftar menjorok.
+     Semua spasi memakai skala yang sama agar tulisan panjang tidak terasa
+     padat maupun longgar. */
+  .aprose :global(> p),
+  .aprose :global(p) {
+    font-size: clamp(1rem, 1.15vw, 1.08rem);
+    line-height: 1.82;
+    color: var(--ink-soft);
+    margin-bottom: 1.35em;
+  }
+  .aprose :global(p:first-of-type) { margin-top: 0; }
+  .aprose :global(p:empty) { display: none; }
+
+  .aprose :global(strong), .aprose :global(b) { color: var(--ink); font-weight: 600; }
+  .aprose :global(em), .aprose :global(i) { font-style: italic; }
+  .aprose :global(u) { text-decoration: underline; text-underline-offset: 3px; }
+  .aprose :global(s), .aprose :global(strike), .aprose :global(del) { text-decoration: line-through; }
+  .aprose :global(a) {
+    color: var(--gold-700);
+    border-bottom: 1px solid rgba(176, 135, 54, 0.45);
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .aprose :global(a:hover) { color: var(--ink); border-color: var(--ink); }
+
+  .aprose :global(h2) {
+    font-family: var(--serif-display);
+    font-size: clamp(1.5rem, 2.6vw, 2rem);
+    font-weight: 500;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    margin-block: 2.4em 0.75em;
+    scroll-margin-top: 6rem;
+  }
+  .aprose :global(h2:first-child) { margin-top: 0; }
+
+  .aprose :global(blockquote) { margin-block: 2.1em; }
+  .aprose :global(blockquote p) {
+    font-family: var(--serif-display);
+    font-style: italic;
+    font-size: clamp(1.15rem, 1.9vw, 1.42rem);
+    line-height: 1.5;
+    color: var(--ink);
+    margin-bottom: 0.5em;
+  }
+  .aprose :global(blockquote figcaption) {
+    font-family: var(--sans);
+    font-size: 0.58rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold-700);
+  }
+
+  .aprose :global(figure) { margin-block: 2.2em; }
+  .aprose :global(figure img) { width: 100%; height: auto; display: block; }
+  .aprose :global(figcaption) {
+    margin-top: 0.7rem;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: var(--muted-2);
+    font-style: italic;
+  }
+
+  .aprose :global(code) {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.88em;
+    background: rgba(176, 135, 54, 0.1);
+    padding: 0.12em 0.35em;
+    border-radius: 2px;
+  }
+  .aprose :global(pre) {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 1.1rem 1.25rem;
+    overflow-x: auto;
+    margin-block: 1.8em;
+    font-size: 0.85rem;
+    line-height: 1.6;
+  }
+  .aprose :global(pre code) { background: none; padding: 0; color: inherit; }
+
+  /* Tautan gaya tombol (dipasang lewat tombol "Tautan" di editor). */
+  .aprose :global(a.btn) {
+    display: inline-block;
+    padding: 0.62rem 1.25rem;
+    border: 1px solid var(--ink) !important;
+    font-family: var(--sans);
+    font-size: 0.62rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink);
+    transition: background 0.25s, color 0.25s;
+  }
+  .aprose :global(a.btn:hover) { background: var(--ink); color: var(--paper); }
+
   .aprose :global(h3) {
     font-family: var(--serif-display);
     font-size: clamp(1.15rem, 1.8vw, 1.4rem);

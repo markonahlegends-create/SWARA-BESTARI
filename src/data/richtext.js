@@ -85,3 +85,54 @@ export function butirDaftar(teks) {
     .map((t) => t.replace(/^\s*[-*•]\s*/, '').trim())
     .filter(Boolean);
 }
+
+// ─────────────────────────────────────────────────────────────
+//  Konversi untuk artikel lama.
+//
+//  Sebelum editor satu kolom, isi artikel tersimpan sebagai larik blok.
+//  `blokKeHtml()` mengubahnya menjadi HTML yang setara, sehingga isi lama
+//  langsung muncul di editor baru tanpa kehilangan apa pun.
+// ─────────────────────────────────────────────────────────────
+
+/** Satu blok lama → potongan HTML. */
+export function blokKeHtml(b = {}) {
+  const t = String(b.text ?? '');
+  switch (String(b.type || 'p')) {
+    case 'h2':
+      return `<h2>${keHtml(t)}</h2>`;
+    case 'h3':
+      return `<h3>${keHtml(t)}</h3>`;
+    case 'quote': {
+      const by = b.by ? `<figcaption>${keHtml(b.by)}</figcaption>` : '';
+      return `<blockquote><p>${keHtml(t)}</p>${by}</blockquote>`;
+    }
+    case 'ul':
+    case 'ol': {
+      const butir = butirDaftar(t).map((x) => `<li>${keHtml(x)}</li>`).join('');
+      return butir ? `<${b.type}>${butir}</${b.type}>` : '';
+    }
+    case 'img': {
+      if (!b.src) return '';
+      const alt = b.alt || b.caption || '';
+      const ket = b.caption ? `<figcaption>${keHtml(b.caption)}</figcaption>` : '';
+      return `<figure><img src="${esc(b.src)}" alt="${esc(alt)}">${ket}</figure>`;
+    }
+    case 'video':
+      // Video disimpan sebagai tautan; halaman artikel mengubahnya menjadi
+      // sematan. Di editor ia muncul sebagai tautan agar teksnya tidak hilang.
+      return b.src ? `<p>${esc(b.src)}</p>` : '';
+    case 'btn':
+      return b.text && b.src
+        ? `<p><a class="btn" href="${esc(b.src)}">${esc(b.text)}</a></p>`
+        : '';
+    case 'hr':
+      return '<hr>';
+    default:
+      return t.trim() ? `<p>${keHtml(t)}</p>` : '';
+  }
+}
+
+/** Larik blok lama → satu dokumen HTML. */
+export function blokLarikKeHtml(blocks) {
+  return (Array.isArray(blocks) ? blocks : []).map(blokKeHtml).filter(Boolean).join('\n');
+}

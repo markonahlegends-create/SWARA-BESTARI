@@ -29,6 +29,7 @@
  * ─────────────────────────────────────────────────────────────
  */
 import crypto from 'node:crypto';
+import { bersihkanHtml, adaIsiHtml } from '../../data/sanitize.js';
 
 export const prerender = false;
 
@@ -285,6 +286,18 @@ const slugify = (s) =>
     .slice(0, 80);
 
 /** Membuang markup berbahaya dari teks kaya. */
+/**
+ * HTML → teks polos untuk cuplikan: tag jadi spasi, lalu spasi sebelum tanda
+ * baca dibuang. Dipakai agar ringkasan otomatis terbaca wajar.
+ */
+function rinciTeksHtml(html: string): string {
+  return bersihkanHtml(html)
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([.,;:!?…])/g, '$1')
+    .trim();
+}
+
 const cleanText = (s) => String(s ?? '').trim();
 
 /* ═══════════════════════════════════════════════════════════
@@ -441,10 +454,12 @@ export async function ALL({ request }) {
         return json({ error: `Slug "${slug}" sudah dipakai.` }, 409);
       }
 
-      /* Rakit blok isi. Dua bentuk diterima:
-         1. larik blok {type,text} dari editor visual (bentuk utama), dan
-         2. teks bertanda "## " / "> " (klien lama atau API langsung).
-         Keduanya dinormalkan ke struktur yang sama. */
+      /* Isi artikel. Tiga bentuk diterima:
+         1. `bodyHtml` — HTML dari editor satu kolom (bentuk utama sekarang),
+         2. larik blok {type,text} (artikel lama / API langsung), dan
+         3. teks bertanda "## " / "> " (klien paling lama).
+         HTML dibersihkan di sini, bukan hanya di peramban: apa pun yang
+         dikirim ke endpoint ini harus dianggap tidak dipercaya. */
       const blocks = [];
       const judulPenulis = cleanText(input.author);
 
@@ -509,13 +524,18 @@ export async function ALL({ request }) {
         if (jadi) blocks.push(jadi);
       };
 
+      /* HTML dari editor: bersihkan, lalu simpan. Blok tidak dibuat untuk
+         bentuk ini — halaman artikel membaca `bodyHtml` lebih dulu. */
+      const htmlMentah = typeof input.bodyHtml === 'string' ? input.bodyHtml : '';
+      const bodyHtml = htmlMentah ? bersihkanHtml(htmlMentah).slice(0, 400000) : '';
+
       if (Array.isArray(input.body)) {
         for (const b of input.body) {
           if (!b || typeof b !== 'object') continue;
           const jadi = blokBaru(b);
           if (jadi) blocks.push(jadi);
         }
-      } else {
+      } else if (!bodyHtml) {
         for (const chunk of String(input.body || '').split(/\n{2,}/)) {
           const t = chunk.trim();
           if (!t) continue;
@@ -530,6 +550,13 @@ export async function ALL({ request }) {
          mentah, satu salah ketik saja sudah menggagalkan penyimpanan.
          Sekarang editor menyusun blok secara visual, jadi syarat ini
          dihapus seluruhnya; artikel tanpa subjudul tetap sah. */
+
+      if (!bodyHtml && !blocks.length) {
+        return json({ error: 'Isi tulisan masih kosong.' }, 400);
+      }
+      if (bodyHtml && !adaIsiHtml(bodyHtml)) {
+        return json({ error: 'Isi tulisan masih kosong.' }, 400);
+      }
 
       const body = {
         slug,
@@ -555,7 +582,20 @@ export async function ALL({ request }) {
               .split(',')
               .map((t) => t.trim())
               .filter(Boolean),
-        excerpt: cleanText(input.excerpt) || blocks[0]?.text?.slice(0, 200) || '',
+        excerpt:
+          cleanText(input.excerpt) ||
+          // Cuplikan diambil dari teks polos HTML agar kartu beranda tetap terisi.
+          // Tag diganti spasi agar kata tidak menempel, lalu tanda baca
+          // dirapatkan lagi — tanpa ini hasilnya "tebal , miring ." yang
+          // terlihat seperti salah ketik di kartu beranda.
+          (bodyHtml
+            ? rinciTeksHtml(bodyHtml).slice(0, 200).trim()
+            : '') ||
+          blocks[0]?.text?.slice(0, 200) ||
+          '',
+        // `bodyHtml` adalah sumber utama; `body` tetap ada supaya artikel
+        // lama dan perkakas lain (PDF, pencarian) tidak perlu diubah semua.
+        bodyHtml,
         body: blocks,
       };
 

@@ -56,24 +56,32 @@ cek('Thumbnail video tampil', (window.document.querySelector('.rep__thumb img')?
 cek('Panel kontributor terisi', window.document.querySelector('#people-head-fields')?.innerHTML.length > 0);
 cek('Daftar orang dirender', !!window.document.querySelector('[data-person="name"]'));
 
-// Bagian editor blok: buat artikel baru lalu periksa bilah alat muncul.
+// Bagian editor: buat artikel baru lalu periksa kanvas tulis satu kolom.
 const btnBaru = window.document.querySelector('#new-article-btn');
 btnBaru?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-const bed = window.document.querySelector('#bed-blocks');
-cek('Editor terbuka dengan satu blok', !!bed?.querySelector('[data-bed]'), bed?.innerHTML.slice(0, 60));
-cek('Bilah alat format muncul', !!bed?.querySelector('[data-fmt="bold"]'));
-cek('Tombol H2/H3/daftar/kutipan ada', ['h2', 'h3', 'ul', 'ol', 'quote', 'img', 'video', 'btn', 'hr'].every(
-  (f) => !!bed?.querySelector(`[data-fmt="${f}"]`)));
+const kanvas = window.document.querySelector('#wed-area');
+cek('Editor membuka satu kanvas tulis', !!kanvas, 'data-editor="1kolom"');
+cek('Kanvas bisa diketik', kanvas?.getAttribute('contenteditable') === 'true');
+cek('Tidak ada kotak per paragraf', !window.document.querySelector('[data-bed]'));
 
-// Tebal: sorot kata lalu tekan B.
-const ta = bed?.querySelector('[data-bed-text]');
-if (ta) {
-  ta.value = 'kata penting';
-  ta.dataset.bedText = '0';
-  ta.setSelectionRange(0, 4);
-  bed.querySelector('[data-fmt="bold"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+// Bilah alat format gaya WordPress.
+const bar = window.document.querySelector('#wed-toolbar');
+const perlu = ['bold', 'italic', 'underline', 'strikeThrough', 'formatBlock',
+  'insertUnorderedList', 'insertOrderedList', 'insertLink', 'unlink', 'removeFormat'];
+const ada = perlu.filter((c) => !!bar?.querySelector(`[data-cmd="${c}"]`));
+cek('Bilah alat format lengkap', ada.length >= 8, ada.join(','));
+
+// Enter tidak boleh dicegat — paragraf baru adalah tugas peramban.
+if (kanvas) {
+  kanvas.innerHTML = '<p>Paragraf</p>';
+  const ev = new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+  kanvas.dispatchEvent(ev);
+  cek('Enter membuat paragraf (tidak dicegat)', !ev.defaultPrevented);
 }
-cek('Tombol tebal membungkus pilihan', ta?.value === '**kata** penting', ta?.value);
+
+// Perapian saat menyimpan: paragraf kosong hilang, skrip hilang.
+const rapi = window.__wed?.html?.() || '';
+cek('Penyimpanan membuang skrip', !/<script/i.test(rapi), rapi.slice(0, 60));
 
 let gagal = 0;
 for (const [n, ok, i] of t) { if (!ok) gagal++; console.log(`${ok ? '✅' : '❌'} ${n}${i ? '  → ' + i : ''}`); }

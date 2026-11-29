@@ -287,26 +287,71 @@ const adaVideo = videos.length > 0;
   .pnote a { font-size: 0.85rem; border-bottom: 1px solid var(--gold-700); color: var(--gold-700); }
 
   /* ── pemutar ── */
-  .pvm { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 1.25rem; }
+  .pvm {
+    position: fixed;
+    inset: 0;
+    /* Harus DI ATAS masthead (z-index 500): sebelumnya 90, sehingga header
+       situs menutupi tombol tutup dan bagian atas pemutar. */
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* Ruang aman untuk notch/status bar dan tombol tutup yang kini berada
+       DI DALAM kotak, bukan di luarnya. */
+    padding: clamp(2.5rem, 8vh, 5rem) 1rem 1rem;
+  }
   .pvm[hidden] { display: none; }
-  .pvm__scrim { position: absolute; inset: 0; background: rgba(12, 11, 9, 0.86); }
-  .pvm__box { position: relative; width: min(1000px, 100%); z-index: 1; }
-  .pvm__frame { position: relative; aspect-ratio: 16 / 9; background: #000; border: 1px solid rgba(208, 175, 98, 0.35); }
+  .pvm__scrim { position: absolute; inset: 0; background: rgba(12, 11, 9, 0.9); }
+  /* Kotak selebar mungkin, TAPI tingginya dibatasi ruang yang tersedia.
+     Sebelumnya `aspect-ratio` dan `max-height` dipasang pada elemen yang
+     sama — di layar pendek keduanya bertabrakan dan video jadi gepeng
+     (itu "video tidak tampil sempurna"). Sekarang: kotak dibatasi tinggi,
+     lalu video mengikuti rasio 16:9 di dalamnya, sehingga selalu utuh
+     dengan pita hitam di sisi kiri-kanan bila perlu. */
+  .pvm__box {
+    position: relative;
+    width: min(1000px, 100%);
+    height: min(calc((100vw - 2rem) * 9 / 16), calc(100dvh - 9rem));
+    max-height: 100%;
+    z-index: 1;
+  }
+  .pvm__frame {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    border: 1px solid rgba(208, 175, 98, 0.35);
+  }
   .pvm__frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  /* Tombol tutup menempel di sudut kanan-atas kotak dan selalu terlihat:
+     dulu berada di `top: -2.4rem` (di luar kotak), sehingga di layar pendek
+     ia terdorong ke bawah header dan sulit ditekan. */
   .pvm__x {
     position: absolute;
-    top: -2.4rem;
-    right: 0;
-    background: none;
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    color: #fff;
-    width: 2rem;
-    height: 2rem;
+    top: 0.5rem;
+    right: 0.5rem;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    padding: 0;
     border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    background: rgba(12, 11, 9, 0.72);
+    color: #fff;
+    font-size: 0.95rem;
+    line-height: 1;
     cursor: pointer;
-    font-size: 0.8rem;
+    backdrop-filter: blur(4px);
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
   }
-  .pvm__x:hover { border-color: var(--gold-300); color: var(--gold-300); }
+  .pvm__x:hover { background: rgba(20, 18, 15, 0.95); border-color: var(--gold-300); color: var(--gold-300); }
+  /* Di ponsel, video diputar dalam kotak selebar layar tanpa sudut terpotong. */
+  @media (max-width: 640px) {
+    .pvm { padding: 3.5rem 0.5rem 0.75rem; }
+    .pvm__box { height: min(calc((100vw - 1rem) * 9 / 16), calc(100dvh - 6rem)); }
+  }
 
   @media (max-width: 900px) {
     .pgrid { grid-template-columns: 1fr; }
