@@ -33,12 +33,18 @@ for (const berkas of ['src/components/PodcastStrip.astro', 'src/pages/podcast.as
   cek(`[${label}] tombol tutup punya ukuran sentuh ≥ 2rem`,
     Number((x.match(/width:\s*([\d.]+)rem/) || [])[1] || 0) >= 2);
 
+  /* Rasio 16:9 dijaga dengan menghitung LEBAR dari tinggi yang tersedia.
+     Pendekatan lama (`height: min(...)` + `aspect-ratio` pada elemen yang
+     sama) justru mengepengkan video di layar pendek, dan menyebabkan
+     "popup video tidak proporsional". */
   const box = blok('.pvm__box');
-  cek(`[${label}] kotak video tidak gepeng (rasio dijaga lewat tinggi)`,
-    /height:\s*min\(/.test(box), (box.match(/height:[^;]+/) || [])[0]);
-  cek(`[${label}] tinggi kotak menghormati layar (dvh)`, /dvh/.test(box));
+  cek(`[${label}] kotak memakai rasio 16:9`, /aspect-ratio:\s*16\s*\/\s*9/.test(box));
+  cek(`[${label}] lebar memperhitungkan tinggi layar (dvh)`,
+    /width:\s*min\([^)]*dvh/.test(box), (box.match(/width:[^;]+/) || [])[0]);
+  cek(`[${label}] tidak memakai 100vw (keliru saat ada scrollbar)`, !/100vw/.test(box));
 
-  cek(`[${label}] ada ruang aman di ponsel`, /@media \(max-width: 640px\)[\s\S]{0,400}\.pvm__box/.test(s));
+  cek(`[${label}] ada ruang aman di ponsel`,
+    /@media \(max-width: 640px\)[\s\S]{0,400}--pvm-pad-y/.test(s));
 }
 
 // Beranda: modal memakai iframe youtube-nocookie saat diputar.

@@ -221,15 +221,33 @@ import { rubrik } from '../data/site.js';
   .rbcard__desc { font-size: 0.85rem; line-height: 1.6; color: var(--muted); margin-block: 0.6rem 1rem; }
   .rbrec { display: flex; flex-direction: column; }
 
-  .rbitem { display: flex; gap: 1rem; padding-block: 0.9rem; border-bottom: 1px solid var(--line); align-items: center; }
-  .rbitem__img { flex: none; width: 76px; aspect-ratio: 4/3; overflow: hidden; background: var(--ink-2); }
-  .rbitem__img img { width: 100%; height: 100%; object-fit: cover; filter: saturate(0.9); transition: transform 1.2s var(--ease-out); }
-  .rbitem:hover .rbitem__img img { transform: scale(1.06); }
-  .rbitem__body { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
-  .rbitem__rub { font-family: var(--sans); font-size: 0.5rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-700); }
-  .rbitem__title { font-family: var(--serif-display); font-size: 1.02rem; line-height: 1.2; transition: color 0.3s; }
-  .rbitem:hover .rbitem__title { color: var(--gold-700); }
-  .rbitem__meta { font-family: var(--sans); font-size: 0.52rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-2); }
+  /* ══ Kartu "tersimpan / riwayat / rekomendasi" ══
+     Kartu ini dibuat lewat JavaScript (innerHTML), sehingga elemennya TIDAK
+     membawa atribut `data-astro-cid-…`. Selector berscope biasa tidak akan
+     pernah mengenainya — persis kelas bug yang membuat iframe video pemutar
+     tampil 300×150. Karena itu seluruh gayanya memakai `.rbitem:global(...)`. */
+  /* ══ Kartu "tersimpan / riwayat / rekomendasi" ══
+     Kartu ini dibuat lewat JavaScript (`innerHTML`), jadi elemennya TIDAK
+     membawa atribut `data-astro-cid-…`. Selector berscope biasa tidak akan
+     pernah mengenainya — kelas bug yang sama dengan iframe pemutar video
+     yang tampil 300×150. Semua aturan di bawah memakai `:global()`. */
+  :global(.rbitem) {
+    display: flex;
+    gap: 1rem;
+    padding-block: 0.9rem;
+    border-bottom: 1px solid var(--line);
+    align-items: center;
+    text-decoration: none;
+    color: inherit;
+  }
+  :global(.rbitem__img) { flex: none; width: 76px; aspect-ratio: 4/3; overflow: hidden; background: var(--ink-2); }
+  :global(.rbitem__img img) { width: 100%; height: 100%; object-fit: cover; filter: saturate(0.9); transition: transform 1.2s var(--ease-out); }
+  :global(.rbitem:hover .rbitem__img img) { transform: scale(1.06); }
+  :global(.rbitem__body) { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+  :global(.rbitem__rub) { font-family: var(--sans); font-size: 0.5rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-700); }
+  :global(.rbitem__title) { font-family: var(--serif-display); font-size: 1.02rem; line-height: 1.2; transition: color 0.3s; }
+  :global(.rbitem:hover .rbitem__title) { color: var(--gold-700); }
+  :global(.rbitem__meta) { font-family: var(--sans); font-size: 0.52rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-2); }
 
   @media (max-width: 960px) {
     .rbg { grid-template-columns: 1fr; }
