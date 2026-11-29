@@ -243,6 +243,16 @@ const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1]
     overflow: hidden;
     border: 1px solid var(--line);
   }
+  /* Kreatif dibatasi selebar ukuran slot aslinya, lalu dipusatkan. Tanpa
+     batas ini, gambar 970 × 250 ikut melar selebar kontainer (di desktop
+     lebar bisa >1100px) sehingga terlihat buram dan tidak proporsional. */
+  .ad--filled.ad--billboard .ad__creative { max-width: 970px; margin-inline: auto; }
+  .ad--filled.ad--leaderboard .ad__creative { max-width: 728px; margin-inline: auto; }
+  .ad--filled.ad--strip .ad__creative { max-width: 970px; margin-inline: auto; }
+  .ad--filled.ad--halfpage .ad__creative { max-width: 300px; margin-inline: auto; }
+  .ad--filled.ad--square .ad__creative { max-width: 300px; margin-inline: auto; }
+  .ad--filled.ad--skyscraper .ad__creative { max-width: 160px; margin-inline: auto; }
+  .ad--filled.ad--compact .ad__creative { max-width: 320px; margin-inline: auto; }
   .ad__creative img {
     width: 100%;
     height: auto;

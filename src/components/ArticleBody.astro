@@ -45,9 +45,16 @@ function batasBlok(s: string): number[] {
 }
 
 const bagi = Math.max(1, Math.min(4, Number(potongan) || 1));
-let bagian: string[] = [isi];
+/* Mulai dari daftar KOSONG. Sebelumnya di sini tertulis `[isi]`, lalu
+   potongan-potongan ditambahkan lagi di bawah — akibatnya seluruh artikel
+   dirender dua kali dan pembaca melihat setiap paragraf berulang.
+   Sekarang isi hanya masuk lewat pemotongan di bawah (atau sekali saja
+   bila tidak dipecah). */
+let bagian: string[] = [];
 
-if (bagi > 1 && isi.trim()) {
+if (bagi <= 1 || !isi.trim()) {
+  bagian = [isi];
+} else {
   const titik = batasBlok(isi);
   if (titik.length >= bagi) {
     // Sasaran: pembagian sepanjang isi yang merata.
@@ -68,6 +75,12 @@ if (bagi > 1 && isi.trim()) {
       mulai = d;
     }
     bagian.push(isi.slice(mulai));
+
+    // Jaring pengaman: bila pemotongan gagal (mis. isi hanya satu blok),
+    // tetap tampilkan seluruh isi tepat satu kali.
+    if (bagian.length < 2) bagian = [isi];
+  } else {
+    bagian = [isi];
   }
 }
 

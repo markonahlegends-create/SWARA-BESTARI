@@ -1237,10 +1237,15 @@ const SITE = 'Swara Bestari';
         max-height: 62vh;
         overflow-y: auto;
         padding: clamp(1rem, 2.4vw, 1.6rem) clamp(1rem, 3vw, 2.2rem) 3rem;
+        /* Tipografi ini SENGAJA sama dengan .aprose di halaman terbit
+           (keluarga huruf, ukuran, tinggi baris, dan lebar baca). Dengan
+           begitu apa yang dilihat penulis di sini = apa yang dibaca
+           pengunjung, bukan perkiraan. */
         font-family: 'Spectral', Georgia, serif;
-        font-size: 1.02rem;
-        line-height: 1.8;
-        color: var(--ink-soft);
+        font-size: clamp(1.06rem, 1.15vw, 1.2rem);
+        line-height: 1.78;
+        max-width: 68ch;
+        color: var(--ink-2);
         outline: none;
       }
       /* Petunjuk awal saat kanvas masih kosong. Peramban menyisakan
@@ -1254,7 +1259,7 @@ const SITE = 'Swara Bestari';
         display: block;
       }
       .wed__area.is-kosong > * { display: none; }
-      .wed__area p { margin: 0 0 1.1em; }
+      .wed__area p { margin: 0 0 1.5em; }
       .wed__area > :first-child { margin-top: 0; }
       .wed__area h2 {
         font-family: 'Bodoni Moda', Georgia, serif;
@@ -1271,17 +1276,25 @@ const SITE = 'Swara Bestari';
         color: var(--ink);
         margin: 1.3em 0 0.45em;
       }
+      /* Kutipan: tampilan di kanvas sengaja disamakan dengan halaman
+         terbit (lihat .aprose blockquote), termasuk garis emas di kiri. */
       .wed__area blockquote {
         margin: 1.3em 0;
         padding-left: 1rem;
         border-left: 2px solid var(--gold);
+        font-family: var(--serif-display);
+        font-size: 1.12rem;
         font-style: italic;
+        color: var(--ink);
       }
       .wed__area blockquote p { margin-bottom: 0.3em; }
-      .wed__area blockquote figcaption {
+      .wed__area blockquote figcaption,
+      .wed__area blockquote cite {
+        display: block;
+        margin-top: 0.6rem;
         font-family: 'Jost', sans-serif;
-        font-size: 0.6rem;
-        letter-spacing: 0.14em;
+        font-size: 0.62rem;
+        letter-spacing: 0.16em;
         text-transform: uppercase;
         color: var(--gold-700);
         font-style: normal;
@@ -1300,12 +1313,14 @@ const SITE = 'Swara Bestari';
         text-decoration: none;
         color: var(--ink);
       }
+      /* Garis pemisah: di kanvas tampil sebagai garis penuh selebar teks,
+         dan di halaman terbit berupa garis pendek di tengah. Keduanya
+         sengaja dibuat sama supaya tidak ada kejutan saat terbit. */
       .wed__area hr {
         border: 0;
         height: 1px;
-        width: 80px;
-        background: var(--gold-600);
-        margin: 1.8em 0;
+        background: var(--line);
+        margin: 2em 0;
       }
       .wed__area figure { margin: 1.4em 0; }
       .wed__area figure img { max-width: 100%; height: auto; display: block; border-radius: 2px; }
@@ -2829,6 +2844,26 @@ const SITE = 'Swara Bestari';
         const tidakLengkap = Object.entries(ads.adSlots).filter(
           ([, s]) => s.active && (!String(s.image || '').trim() || !String(s.href || '').trim())
         );
+        /* Peringatan (bukan penghalang): gambar yang tidak sepadan dengan
+           ukuran slot akan tampak melar atau berbingkai hitam. */
+        const tidakSebanding = Object.entries(ads.adSlots).filter(([, s]) => {
+          if (!s.active) return false;
+          const cocok = /([\d]+)\s*[×x]\s*([\d]+)/.exec(String(s.size || ''));
+          if (!cocok) return false;
+          const [, , tinggi] = cocok;
+          // Hanya bisa diperiksa setelah gambar dimuat di peramban.
+          const img = document.querySelector(`[data-slot-card="${s.id}"] img`);
+          if (!img || !img.naturalWidth) return false;
+          const rasioSlot = Number(cocok[1]) / Number(tinggi);
+          const rasioGambar = img.naturalWidth / img.naturalHeight;
+          return Math.abs(rasioSlot - rasioGambar) / rasioSlot > 0.25;
+        });
+        if (tidakSebanding.length) {
+          toast(
+            `Gambar untuk slot ${tidakSebanding.map(([k]) => k).join(', ')} tidak sepadan ` +
+              `dengan ukurannya dan bisa tampak gepeng.`
+          );
+        }
         if (tidakLengkap.length) {
           toast(
             `Slot ${tidakLengkap.map(([k]) => k).join(', ')} aktif tetapi gambar/tautannya kosong. ` +
@@ -2889,7 +2924,33 @@ const SITE = 'Swara Bestari';
           kartu.querySelector(`[data-ad-image="${key}"]`).value = data.path;
           const prev = kartu.querySelector('.adcard__preview');
           if (prev) prev.innerHTML = `<img src="${data.path}" alt="" />`;
-          toast(`Gambar iklan terunggah (${Math.round(data.bytes / 1024)} KB). Klik “Simpan perubahan”.`);
+
+          /* Nyalakan slotnya. Tanpa ini, gambar sudah terunggah tetapi
+             AdSlot tetap menampilkan "Tersedia" karena sakelar aktif masih
+             mati — persis keluhan "sudah upload tapi iklan tidak muncul".
+             Slot hanya dinyalakan bila tautannya juga sudah ada, supaya
+             pengunjung tidak pernah mendapat gambar tanpa tujuan klik. */
+          const aktifBox = kartu.querySelector(`[data-ad-active="${key}"]`);
+          const tautanBox = kartu.querySelector(`[data-ad-href="${key}"]`);
+          const adaTautan = Boolean(String(tautanBox?.value || '').trim());
+          if (aktifBox && !aktifBox.checked && adaTautan) {
+            aktifBox.checked = true;
+            const label = aktifBox.closest('.adcard__switch')?.querySelector('span');
+            if (label) label.textContent = 'Tayang';
+            toast(
+              `Gambar iklan terunggah (${Math.round(data.bytes / 1024)} KB) dan slot sudah dinyalakan. ` +
+                `Klik “Simpan perubahan” agar tayang di situs.`
+            );
+          } else if (aktifBox && !adaTautan) {
+            toast(
+              `Gambar terunggah (${Math.round(data.bytes / 1024)} KB). ` +
+                `Isi dulu “Tautan tujuan”, lalu klik “Simpan perubahan”.`
+            );
+          } else {
+            toast(
+              `Gambar iklan terunggah (${Math.round(data.bytes / 1024)} KB). Klik “Simpan perubahan”.`
+            );
+          }
         } catch (ex) {
           toast(ex.message, true);
         } finally {

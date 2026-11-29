@@ -12,7 +12,7 @@
     "astro": "astro",
     "og": "node scripts/build-og.mjs",
     "pdf": "node scripts/build-pdf.mjs",
-    "test": "node scripts/uji/blok.mjs && node --experimental-strip-types scripts/uji/crud.mjs && node --experimental-strip-types scripts/uji/status.mjs && node --experimental-strip-types scripts/uji/fitur.mjs && node --experimental-strip-types scripts/uji/alur.mjs && node scripts/uji/editor.mjs && node scripts/uji/editor1kolom.mjs && node scripts/uji/aman.mjs && node scripts/uji/modal.mjs && node scripts/uji/runtime.mjs",
+    "test": "node scripts/uji/blok.mjs && node --experimental-strip-types scripts/uji/crud.mjs && node --experimental-strip-types scripts/uji/status.mjs && node --experimental-strip-types scripts/uji/fitur.mjs && node --experimental-strip-types scripts/uji/alur.mjs && node scripts/uji/editor.mjs && node scripts/uji/editor1kolom.mjs && node scripts/uji/aman.mjs && node scripts/uji/modal.mjs && node scripts/uji/runtime.mjs && node scripts/uji/kesetiaan.mjs && node scripts/uji/footer.mjs && node scripts/uji/iklan.mjs",
     "test:beranda": "node scripts/uji/beranda.mjs",
     "test:semua": "npm test && npm run test:beranda && npm run test:tampilan",
     "test:tampilan": "node scripts/uji/tampilan.mjs"

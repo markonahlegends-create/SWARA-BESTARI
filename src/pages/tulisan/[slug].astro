@@ -549,6 +549,10 @@ const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1]
     letter-spacing: -0.012em;
     color: var(--ink);
   }
+  /* Narator kutipan bisa datang sebagai <cite> (tulisan tangan) atau
+     <figcaption> (editor satu kolom & konversi blok lama). Keduanya harus
+     bergaya sama, kalau tidak nama narator tampil seperti teks biasa. */
+  .aprose blockquote figcaption,
   .aprose blockquote cite {
     display: block;
     margin-top: 0.9rem;

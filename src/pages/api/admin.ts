@@ -529,6 +529,13 @@ export async function ALL({ request }) {
       const htmlMentah = typeof input.bodyHtml === 'string' ? input.bodyHtml : '';
       const bodyHtml = htmlMentah ? bersihkanHtml(htmlMentah).slice(0, 400000) : '';
 
+      /* Artikel yang sedang disunting (bila ada) — dipakai untuk menjaga
+         `body` lama tetap utuh saat hanya `bodyHtml` yang dikirim. */
+      const idx = articles.findIndex(
+        (a: any) => a.slug === (input.originalSlug || input.slug) || a.slug === slug
+      );
+      const lama = idx >= 0 ? articles[idx] : null;
+
       if (Array.isArray(input.body)) {
         for (const b of input.body) {
           if (!b || typeof b !== 'object') continue;
@@ -596,12 +603,15 @@ export async function ALL({ request }) {
         // `bodyHtml` adalah sumber utama; `body` tetap ada supaya artikel
         // lama dan perkakas lain (PDF, pencarian) tidak perlu diubah semua.
         bodyHtml,
-        body: blocks,
+        /* Artikel lama yang disunting lewat editor satu kolom hanya mengirim
+           `bodyHtml`, sehingga `blocks` kosong. Tanpa penjagaan ini, `body`
+           lama ikut terhapus dan perkakas yang masih membacanya (PDF, cari)
+           kehilangan isi — padahal halaman artikel tetap normal karena
+           membaca `bodyHtml`. Jadi: pakai blok baru bila ada, kalau tidak
+           pertahankan blok lama. */
+        body: blocks.length ? blocks : (lama?.body ?? []),
       };
 
-      const idx = articles.findIndex(
-        (a) => a.slug === (input.originalSlug || input.slug) || a.slug === slug
-      );
       if (idx >= 0) articles[idx] = body;
       else articles.unshift(body);
 
