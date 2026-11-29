@@ -1,8 +1,15 @@
 {
   "enabled": true,
   "eyebrow": "Swara Bestari — Tonton",
-  "headingLead": "Suara dari",
+  "headingLead": "Bebas Ngomong Aja",
   "headingEm": "Balik Halaman",
   "intro": "Percakapan panjang dalam bentuk video. Tempel tautan YouTube lewat dashboard, dan videonya langsung tampil di sini.",
-  "videos": []
+  "videos": [
+    {
+      "url": "https://www.youtube.com/watch?v=WoFeRvpmHkU",
+      "title": "",
+      "desc": "",
+      "date": ""
+    }
+  ]
 }
