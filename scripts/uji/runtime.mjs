@@ -4,7 +4,12 @@ import { JSDOM } from 'jsdom';
 import fs from 'node:fs';
 
 const html = fs.readFileSync('dist/client/admin/index.html', 'utf8');
-const skrip = fs.readFileSync('src/pages/admin/index.astro', 'utf8').match(/<script[^>]*>([\s\S]*?)<\/script>/g).sort((a, b) => b.length - a.length)[0].replace(/^<script[^>]*>/, '').replace(/<\/script>$/, '');
+/* Skrip dashboard dibundel Vite (ia mengimpor pembuat grafik), jadi yang
+   diuji adalah bundel hasil build — sumber yang benar-benar dijalankan
+   peramban redaksi. */
+const srcSkrip = (html.match(/<script[^>]*src="([^"]+)"/) || [])[1];
+if (!srcSkrip) { console.error('❌ Bundel skrip admin tidak ditemukan di dist.'); process.exit(1); }
+const skrip = fs.readFileSync(`dist/client${srcSkrip}`, 'utf8');
 
 const dom = new JSDOM(html, { runScripts: 'outside-only', url: 'http://localhost/admin/' });
 const { window } = dom;

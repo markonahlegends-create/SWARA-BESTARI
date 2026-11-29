@@ -46,8 +46,13 @@ export function alasanBelumSiap() {
  * @property {{label: string, value: number}[]} sources
  * @property {{label: string, value: number}[]} devices
  * @property {{slug: string, views: number}[]} topArticles
+ * @property {{path: string, views: number}[]} topPages  Halaman terlaris.
+ * @property {{hour: number, views: number}[]} hourly   Sebaran per jam (0–23).
  * @property {number} avgDuration  Rata-rata durasi sesi dalam detik.
  * @property {number} returnRate   Persentase pengunjung yang datang lagi.
+ * @property {{views: number, visitors: number, sessions: number,
+ *             avgDuration: number, returnRate: number}} compare
+ *   Periode sebelumnya dengan panjang yang sama — dasar panah naik/turun.
  */
 /**
  * Ambil ringkasan statistik dari Supabase.
@@ -94,6 +99,7 @@ export async function ambilStatistik(hari = 30) {
             date: String(d.date || ''),
             views: Number(d.views) || 0,
             visitors: Number(d.visitors) || 0,
+            sessions: Number(d.sessions) || 0,
           }))
         : [],
       totals: {
@@ -101,10 +107,23 @@ export async function ambilStatistik(hari = 30) {
         visitors: Number(data.totals?.visitors) || 0,
         sessions: Number(data.totals?.sessions) || 0,
         allViews: Number(data.totals?.allViews) || 0,
+        activeDays: Number(data.totals?.activeDays) || 0,
+        returning: Number(data.totals?.returning) || 0,
+      },
+      compare: {
+        views: Number(data.compare?.views) || 0,
+        visitors: Number(data.compare?.visitors) || 0,
+        sessions: Number(data.compare?.sessions) || 0,
+        avgDuration: Number(data.compare?.avgDuration) || 0,
+        returnRate: Number(data.compare?.returnRate) || 0,
       },
       sources: Array.isArray(data.sources) ? data.sources : [],
       devices: Array.isArray(data.devices) ? data.devices : [],
       topArticles: Array.isArray(data.topArticles) ? data.topArticles : [],
+      topPages: Array.isArray(data.topPages) ? data.topPages : [],
+      hourly: Array.isArray(data.hourly)
+        ? data.hourly.map((h) => ({ hour: Number(h.hour) || 0, views: Number(h.views) || 0 }))
+        : [],
       avgDuration: Number(data.avgDuration) || 0,
       returnRate: Number(data.returnRate) || 0,
     };
@@ -129,10 +148,13 @@ export async function statistikUntukDashboard(hari = 30) {
       tersedia: false,
       alasan: hasil.error,
       daily: [],
-      totals: { views: 0, visitors: 0, sessions: 0, allViews: 0 },
+      totals: { views: 0, visitors: 0, sessions: 0, allViews: 0, activeDays: 0, returning: 0 },
+      compare: { views: 0, visitors: 0, sessions: 0, avgDuration: 0, returnRate: 0 },
       sources: [],
       devices: [],
       topArticles: [],
+      topPages: [],
+      hourly: [],
       avgDuration: 0,
       returnRate: 0,
     };
