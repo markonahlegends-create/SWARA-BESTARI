@@ -161,28 +161,6 @@
       "summary": ""
     }
   ],
-  "audience": [
-    {
-      "value": "1,2 jt",
-      "label": "Kunjungan / bulan",
-      "note": "rata-rata 2026"
-    },
-    {
-      "value": "38 mnt",
-      "label": "Durasi sesi",
-      "note": "median, desktop & mobile"
-    },
-    {
-      "value": "620 rb",
-      "label": "Pembaca setia",
-      "note": "unique returning visitors"
-    },
-    {
-      "value": "84%",
-      "label": "Angkatan 25–44",
-      "note": "profesional & mahasiswa"
-    }
-  ],
   "adFormats": [
     {
       "name": "Billboard",

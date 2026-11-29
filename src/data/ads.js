@@ -9,5 +9,4 @@ import adsData from './content/ads.json' with { type: 'json' };
 
 export const adSlots = adsData.adSlots;
 export const adPackages = adsData.adPackages;
-export const audience = adsData.audience;
 export const adFormats = adsData.adFormats;

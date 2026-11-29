@@ -269,9 +269,14 @@ const SITE = 'Swara Bestari';
           <div class="panel">
             <div class="panel__h">
               <h2 class="panel__t">Data audiens</h2>
-              <span class="panel__meta">Angka di halaman media kit</span>
+              <span class="panel__meta">Otomatis dari statistik kunjungan</span>
             </div>
             <div class="mini-grid" id="audience-fields"></div>
+            <p class="fld__hint" style="padding:0 1rem 1rem">
+              Angka ini dihitung dari kunjungan sungguhan dan tampil di halaman
+              <a href="/iklan" target="_blank" rel="noopener">/iklan</a>. Tidak bisa
+              diisi manual — supaya media kit tidak pernah memuat angka karangan.
+            </p>
           </div>
         </section>
 
@@ -353,6 +358,7 @@ const SITE = 'Swara Bestari';
               <h1 class="vh__title">Statistik</h1>
             </div>
           </header>
+          <div class="notebox" id="stats-note" hidden></div>
           <div class="cards" id="stat-cards"></div>
           <div class="panel">
             <div class="panel__h">
@@ -377,7 +383,7 @@ const SITE = 'Swara Bestari';
             </div>
             <div class="tblwrap">
               <table class="tbl">
-                <thead><tr><th>#</th><th>Judul</th><th>Pembaca</th><th>Rata-rata baca</th></tr></thead>
+                <thead><tr><th>#</th><th>Judul</th><th>Kunjungan</th><th></th></tr></thead>
                 <tbody id="top-rows"></tbody>
               </table>
             </div>
@@ -1358,6 +1364,21 @@ const SITE = 'Swara Bestari';
         .wed__area { font-size: 0.98rem; max-height: none; }
         .wed__hint { display: none; }
       }
+      /* Kotak catatan jujur di halaman Statistik. */
+      .notebox {
+        padding: 0.85rem 1rem;
+        margin-bottom: 1rem;
+        border: 1px solid #e2d3ae;
+        border-left: 3px solid var(--gold);
+        background: #fdf8ec;
+        font-size: 0.86rem;
+        line-height: 1.6;
+        color: #6b5c3e;
+        border-radius: 3px;
+      }
+      .notebox b { color: var(--ink); }
+      .tbl__link { color: var(--gold-700); text-decoration: underline; text-underline-offset: 2px; }
+
       /* ── Kartu "Isi iklan": satu slot, satu kartu ── */
       .adfill { display: grid; gap: 1rem; padding: 0.75rem 1rem 1rem; }
       .adcard { border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background: #fff; }
@@ -1617,7 +1638,7 @@ const SITE = 'Swara Bestari';
         articles: [],
         podcast: { videos: [] },
         contributors: { people: [] },
-        ads: { adSlots: {}, adPackages: [], audience: [], adFormats: [] },
+        ads: { adSlots: {}, adPackages: [], adFormats: [] },
         settings: { site: {}, rubrik: [] },
         stats: null,
       };
@@ -1818,6 +1839,14 @@ const SITE = 'Swara Bestari';
       }
 
       /* ══ Ikhtisar ══ */
+      /** Detik → "4 mnt 12 dtk". Sama persis dengan yang dipakai /iklan. */
+      function durasi(detik) {
+        const d = Math.max(0, Math.round(Number(detik) || 0));
+        if (d < 60) return `${d} dtk`;
+        const mnt = Math.floor(d / 60);
+        const sisa = d % 60;
+        return sisa ? `${mnt} mnt ${sisa} dtk` : `${mnt} mnt`;
+      }
       function trafficSeries(days = 14) {
         const d = state.stats?.daily;
         if (Array.isArray(d) && d.length) return d.slice(-days);
@@ -1825,17 +1854,25 @@ const SITE = 'Swara Bestari';
       }
 
       function renderKpi() {
-        const s = state.stats;
+        const s = state.stats || {};
         const daily = trafficSeries(30);
-        const totalMonth = daily.reduce((a, b) => a + (b.views || 0), 0);
+        const totalMonth = s?.totals?.views ?? daily.reduce((a, b) => a + (b.views || 0), 0);
         const last7 = trafficSeries(7).reduce((a, b) => a + (b.views || 0), 0);
         const prev7 = trafficSeries(14).slice(0, 7).reduce((a, b) => a + (b.views || 0), 0);
-        const delta = prev7 ? Math.round(((last7 - prev7) / prev7) * 100) : 0;
+        /* Perubahan hanya bermakna bila pekan sebelumnya memang ada
+           kunjungan; kalau tidak, tampilkan tanda pisah — bukan "▲ 0%". */
+        const adaBanding = prev7 > 0;
+        const delta = adaBanding ? Math.round(((last7 - prev7) / prev7) * 100) : 0;
 
         const cards = [
           ['Artikel terbit', num(state.articles.length), `${state.settings.rubrik?.length || 0} rubrik`],
-          ['Pembaca 30 hari', num(totalMonth), `${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% vs sebelumnya`, delta >= 0 ? 'up' : 'down'],
-          ['Rata-rata durasi', s?.avgDuration || '—', 'per sesi'],
+          [
+            'Kunjungan 30 hari',
+            num(totalMonth),
+            adaBanding ? `${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% vs pekan lalu` : 'belum ada pembanding',
+            adaBanding ? (delta >= 0 ? 'up' : 'down') : '',
+          ],
+          ['Durasi sesi', s?.avgDuration > 0 ? durasi(s.avgDuration) : '—', 'rata-rata per sesi'],
           ['Slot iklan', num(Object.keys(state.ads.adSlots || {}).length), `${state.ads.adPackages?.length || 0} paket aktif`],
         ];
 
@@ -1852,12 +1889,12 @@ const SITE = 'Swara Bestari';
       }
 
       function renderSpark() {
-        const series = trafficSeries(14);
+        const series = trafficSeries(14).filter((d) => (d.views || 0) > 0);
         const el = $('#spark');
         if (!series.length) {
           el.innerHTML = `<p style="color:#8b8272;font-size:.86rem;margin:0">
-            Belum ada data kunjungan. Isi <code>src/data/content/traffic.json</code>
-            atau sambungkan Google Analytics untuk melihat angkanya di sini.</p>`;
+            Belum ada kunjungan pada 14 hari terakhir. Angka muncul sendiri
+            begitu ada pembaca membuka situs.</p>`;
           $('#spark-legend').innerHTML = '';
           return;
         }
@@ -2796,13 +2833,23 @@ const SITE = 'Swara Bestari';
           )
           .join('');
 
-        $('#audience-fields').innerHTML = (state.ads.audience || [])
+        /* Angka audiens kini hanya-baca: dihitung dari statistik kunjungan
+           nyata (Supabase), bukan diketik tangan. */
+        const st = state.stats || {};
+        const tot = st.totals || {};
+        const audiens = [
+          ['Kunjungan / bulan', st.tersedia === false ? '—' : num(tot.views || 0)],
+          ['Pengunjung unik', st.tersedia === false ? '—' : num(tot.visitors || 0)],
+          ['Durasi sesi', st.avgDuration > 0 ? durasi(st.avgDuration) : '—'],
+          ['Pembaca kembali', tot.views > 0 ? `${st.returnRate || 0}%` : '—'],
+        ];
+        $('#audience-fields').innerHTML = audiens
           .map(
-            (a, i) => `
-          <label class="fld">
-            <span class="fld__label">${esc(a.label)}</span>
-            <input class="inp" data-aud="${i}" value="${esc(a.value || '')}" />
-          </label>`
+            ([label, nilai]) => `
+          <div class="fld">
+            <span class="fld__label">${label}</span>
+            <p class="kpi__val" style="font-size:1.15rem;margin:0">${nilai}</p>
+          </div>`
           )
           .join('');
       }
@@ -2816,10 +2863,6 @@ const SITE = 'Swara Bestari';
         $$('[data-pkg]').forEach((el) => {
           const i = Number(el.dataset.pkg);
           if (ads.adPackages[i]) ads.adPackages[i][el.dataset.field] = el.value;
-        });
-        $$('[data-aud]').forEach((el) => {
-          const i = Number(el.dataset.aud);
-          if (ads.audience[i]) ads.audience[i].value = el.value;
         });
         $$('[data-fmt]').forEach((el) => {
           const i = Number(el.dataset.fmt);
@@ -2958,20 +3001,44 @@ const SITE = 'Swara Bestari';
         }
       });
 
-      /* ══ Statistik ══ */
+      /* ══ Statistik ══
+         Sumbernya Supabase (pengukuran kunjungan sungguhan). Tidak ada lagi
+         angka contoh: bila belum ada data, dashboard mengatakannya terus
+         terang, bukan menampilkan grafik karangan. */
       function renderStats() {
-        const s = state.stats;
-        const daily = trafficSeries(30);
-        const total = daily.reduce((a, b) => a + (b.views || 0), 0);
-        const avg = daily.length ? Math.round(total / daily.length) : 0;
+        const s = state.stats || {};
+        const tersedia = s.tersedia !== false;
+        const daily = Array.isArray(s.daily) ? s.daily : [];
+        const totals = s.totals || { views: 0, visitors: 0, sessions: 0, allViews: 0 };
+        const totalViews = totals.views || 0;
+        const hariAdaData = daily.filter((d) => (d.views || 0) > 0).length;
+        const avg = daily.length ? Math.round(totalViews / daily.length) : 0;
 
-        const cards = [
-          ['Total pembaca', num(total), '30 hari'],
-          ['Rata-rata harian', num(avg), 'pembaca'],
-          ['Durasi sesi', s?.avgDuration || '—', 'rata-rata'],
-          ['Rasio kembali', s?.returnRate || '—', 'pembaca setia'],
+        /* Pemberitahuan jujur di atas kartu bila statistik belum siap
+           atau belum ada kunjungan sama sekali. */
+        const catatan = $('#stats-note');
+        if (catatan) {
+          if (!tersedia) {
+            catatan.hidden = false;
+            catatan.innerHTML = `<b>Statistik belum aktif.</b> ${esc(s.alasan || 'Sumber data belum dikonfigurasi.')}
+              Angka akan muncul setelah kunjungan pertama tercatat.`;
+          } else if (totalViews === 0) {
+            catatan.hidden = false;
+            catatan.innerHTML = `<b>Belum ada kunjungan tercatat.</b> Pencatat kunjungan sudah terpasang di setiap halaman —
+              angka akan muncul di sini begitu ada pembaca.`;
+          } else {
+            catatan.hidden = true;
+            catatan.innerHTML = '';
+          }
+        }
+
+        const kartu = [
+          ['Kunjungan', num(totalViews), `${hariAdaData} hari ada kunjungan`],
+          ['Pengunjung unik', num(totals.visitors || 0), 'orang berbeda'],
+          ['Durasi sesi', s.avgDuration > 0 ? durasi(s.avgDuration) : '—', 'rata-rata per sesi'],
+          ['Pembaca kembali', totalViews > 0 ? `${s.returnRate || 0}%` : '—', 'datang lebih dari sekali'],
         ];
-        $('#stat-cards').innerHTML = cards
+        $('#stat-cards').innerHTML = kartu
           .map(
             ([l, v, sub]) => `
           <div class="kpi">
@@ -2982,6 +3049,8 @@ const SITE = 'Swara Bestari';
           )
           .join('');
 
+        /* Grafik 30 hari — termasuk hari tanpa kunjungan, supaya bentuk
+           grafiknya jujur (bukan hanya hari yang ramai). */
         if (daily.length) {
           const max = Math.max(...daily.map((d) => d.views || 0), 1);
           $('#chart').innerHTML = daily
@@ -2990,13 +3059,12 @@ const SITE = 'Swara Bestari';
                 `<div class="chart__bar" style="height:${Math.max(
                   2,
                   ((d.views || 0) / max) * 100
-                )}%" title="${d.date}: ${num(d.views)}"></div>`
+                )}%" title="${d.date}: ${num(d.views)} kunjungan, ${num(d.visitors || 0)} pengunjung"></div>`
             )
             .join('');
         } else {
           $('#chart').innerHTML = `<p style="color:#8b8272;font-size:.86rem;margin:0">
-            Belum ada data. Tambahkan riwayat kunjungan pada
-            <code>src/data/content/traffic.json</code>.</p>`;
+            Belum ada data kunjungan.</p>`;
         }
 
         const bars = (arr, el) => {
@@ -3016,18 +3084,21 @@ const SITE = 'Swara Bestari';
                 .join('')
             : `<li style="color:#8b8272">Belum ada data.</li>`;
         };
-        bars(s?.sources, '#source-bars');
-        bars(s?.devices, '#device-bars');
+        bars(s.sources, '#source-bars');
+        bars(s.devices, '#device-bars');
 
-        const top = s?.topArticles || [];
+        /* Artikel terpopuler: slug dari statistik dicocokkan dengan daftar
+           artikel untuk mendapat judulnya. */
+        const petaJudul = new Map(state.articles.map((a) => [a.slug, a.title]));
+        const top = (s.topArticles || []).filter((t) => (t.views || 0) > 0);
         $('#top-rows').innerHTML = top.length
           ? top
               .map(
                 (t, i) => `
             <tr><td>${i + 1}</td>
-              <td><span class="tbl__title">${esc(t.title)}</span></td>
+              <td><span class="tbl__title">${esc(petaJudul.get(t.slug) || t.slug)}</span></td>
               <td>${num(t.views)}</td>
-              <td>${esc(t.avgTime || '—')}</td></tr>`
+              <td>${t.slug ? `<a href="/tulisan/${encodeURIComponent(t.slug)}" target="_blank" rel="noopener" class="tbl__link">Lihat</a>` : '—'}</td></tr>`
               )
               .join('')
           : `<tr><td colspan="4" style="color:#8b8272;padding:1.2rem .7rem">

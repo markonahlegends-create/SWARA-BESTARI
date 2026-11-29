@@ -20,6 +20,9 @@ import PDFDocument from 'pdfkit';
 import { writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { loadFont } from './lib/fonts.mjs';
+/* Angka audiens di media kit WAJIB berasal dari pengukuran sungguhan —
+   sumbernya sama dengan dashboard dan /iklan. */
+import { ambilStatistik, formatDurasi, ringkasAngka as ringkasAud } from '../src/data/statistik.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT = path.join(ROOT, 'public/unduhan');
@@ -351,8 +354,9 @@ async function buildMediaKit(data) {
   );
   y += 26;
 
-  // Kartu audiens
-  const aud = ads.audience || [];
+  /* Kartu audiens. Bila belum ada kunjungan, kartu TIDAK ditampilkan —
+     lebih baik kosong daripada memuat angka yang tidak pernah terjadi. */
+  const aud = data.audiens || [];
   const cw = (CW - 16) / 2;
   aud.forEach((a, i) => {
     const cx = M + (i % 2) * (cw + 16);
@@ -368,11 +372,13 @@ async function buildMediaKit(data) {
       doc.opacity(1);
     }
   });
-  y += Math.ceil(aud.length / 2) * 92 + 10;
+  y += Math.ceil(aud.length / 2) * 92 + (aud.length ? 10 : 0);
 
   y = para(
     doc,
-    'Sumber: Google Analytics 4 dan survei pembaca, rata-rata Januari–Oktober 2026.',
+    aud.length
+      ? 'Sumber: pengukuran langsung situs Swara Bestari (kunjungan sungguhan), 30 hari terakhir.'
+      : 'Angka audiens belum tersedia: situs belum mencatat kunjungan. Kami tidak mencantumkan perkiraan.',
     y,
     { size: 7.5, color: C.muted }
   );
@@ -386,11 +392,15 @@ async function buildMediaKit(data) {
     'Catatan redaksi · Swara Bestari'
   );
   y += 22;
-  y = stripAngka(doc, y, [
-    ['3,4', 'Halaman / sesi'],
-    ['68%', 'Menyelesaikan artikel'],
-    ['11 mnt', 'Rata-rata membaca'],
-  ]);
+  if (aud.length) {
+    /* Hanya angka yang benar-benar terukur. "Halaman per sesi" dan
+       "menyelesaikan artikel" tidak diukur, jadi tidak ditampilkan. */
+    y = stripAngka(doc, y, [
+      [String(data.statistik?.totals?.sessions || 0), 'Sesi 30 hari'],
+      [formatDurasi(data.statistik?.avgDuration || 0), 'Rata-rata durasi'],
+      [`${data.statistik?.returnRate || 0}%`, 'Pembaca kembali'],
+    ]);
+  }
 
   /* ── 3. Format iklan ── */
   doc.addPage();
@@ -748,6 +758,19 @@ async function buildProposal(data, jenis) {
     y = stripAngka(doc, y, kunci);
   }
 
+  /* Penjelas tanda bintang: angkanya bukan ramalan, melainkan
+     kunjungan yang benar-benar tercatat. */
+  if (jenis.poin.some(([k]) => /Tayangan 30 hari/i.test(k))) {
+    y += 12;
+    y = para(
+      doc,
+      '* Jumlah tayangan halaman yang benar-benar tercatat di situs selama 30 hari terakhir, ' +
+        'dihitung langsung dari pengukuran kunjungan. Bukan perkiraan.',
+      y,
+      { size: 7, color: C.muted, w: CW * 0.92 }
+    );
+  }
+
   y += 22;
   y = kutipan(
     doc,
@@ -1042,7 +1065,14 @@ async function buildProposal(data, jenis) {
 /* ═══════════════════════════════════════════════════════════
    Isi proposal per jenis kerjasama
    ═══════════════════════════════════════════════════════════ */
-function proposalJenis(paket) {
+function proposalJenis(paket, statistik = null) {
+  /* Tayangan paket = kunjungan halaman sungguhan 30 hari terakhir.
+     Bila belum ada data, katakan apa adanya. */
+  const impresi = () => {
+    const v = Number(statistik?.totals?.views) || 0;
+    return v > 0 ? `${new Intl.NumberFormat('id-ID').format(v)} tayangan` : 'Belum ada data';
+  };
+
   const peta = {
     Lentera: {
       nama: 'Lentera',
@@ -1055,7 +1085,7 @@ function proposalJenis(paket) {
       poin: [
         ['Durasi', '1 bulan, dapat diperpanjang'],
         ['Penempatan', 'Sidebar sticky dan grid kanal'],
-        ['Perkiraan impresi', '180.000 – 240.000 tayangan'],
+        ['Tayangan 30 hari*', impresi()],
         ['Laporan', 'Bulanan, dikirim setiap awal bulan'],
         ['Optimasi', 'Penempatan disesuaikan oleh tim kami'],
       ],
@@ -1084,7 +1114,7 @@ function proposalJenis(paket) {
       poin: [
         ['Durasi', '1 bulan penuh'],
         ['Penempatan', 'Billboard, sidebar, native, newsletter'],
-        ['Perkiraan impresi', '620.000 – 780.000 tayangan'],
+        ['Tayangan 30 hari*', impresi()],
         ['Laporan', 'Mingguan + analisis audiens'],
         ['Native', '1 tulisan Mata Surat, dikurasi redaksi'],
       ],
@@ -1092,7 +1122,7 @@ function proposalJenis(paket) {
         '1 billboard 970×250 di bawah masthead beranda',
         '1 half page 300×600 sticky sidebar',
         '1 tulisan native "Mata Surat" terkurasi',
-        'Newsletter takeover (1 edisi, ±28.000 penerima)',
+        'Newsletter takeover (1 edisi)',
         'Laporan mingguan + analisis audiens',
       ],
       rincian: [
@@ -1116,7 +1146,7 @@ function proposalJenis(paket) {
       poin: [
         ['Durasi', '1 kuartal (3 bulan)'],
         ['Penempatan', 'Seluruh format display'],
-        ['Perkiraan impresi', '2.400.000 – 3.100.000 tayangan'],
+        ['Tayangan 30 hari*', impresi()],
         ['Laporan', 'Dashboard audiens real-time'],
         ['Eksklusivitas', 'Sponsor rubrik, tanpa kompetitor sekategori'],
       ],
@@ -1155,16 +1185,32 @@ async function main() {
   const siteMod = await import('../src/data/site.js');
   const artMod = await import('../src/data/articles.js');
 
+  /* Statistik nyata (Supabase). Bila belum dikonfigurasi atau belum ada
+     kunjungan, `audiens` kosong dan PDF mengatakannya terus terang —
+     tidak pernah menampilkan angka contoh. */
+  const statRes = await ambilStatistik(30);
+  const statistik = statRes.ok ? statRes.data : null;
+  const adaData = Boolean(statistik && statistik.totals.views > 0);
+  const audiens = adaData
+    ? [
+        { value: ringkasAud(statistik.totals.views), label: 'Kunjungan / bulan', note: 'tampilan halaman, 30 hari terakhir' },
+        { value: ringkasAud(statistik.totals.visitors), label: 'Pembaca unik', note: 'pengunjung berbeda' },
+        { value: formatDurasi(statistik.avgDuration), label: 'Durasi sesi', note: 'rata-rata per sesi' },
+        { value: `${statistik.returnRate}%`, label: 'Pembaca setia', note: 'kembali lebih dari sekali' },
+      ]
+    : [];
+
   const data = {
     ads: {
       adSlots: adsMod.adSlots,
       adPackages: adsMod.adPackages,
-      audience: adsMod.audience,
       adFormats: adsMod.adFormats,
     },
     site: siteMod.site,
     rubrik: siteMod.rubrik,
     articles: artMod.articles,
+    statistik,
+    audiens,
   };
 
   const mk = await buildMediaKit(data);
@@ -1172,7 +1218,7 @@ async function main() {
   console.log(`✓ media-kit-swara-bestari.pdf — ${Math.round(mk.length / 1024)} KB`);
 
   for (const paket of ['Lentera', 'Candra', 'Bestari']) {
-    const buf = await buildProposal(data, proposalJenis(paket));
+    const buf = await buildProposal(data, proposalJenis(paket, statistik));
     const slug = paket.toLowerCase();
     await writeFile(path.join(OUT, `proposal-${slug}.pdf`), buf);
     console.log(`✓ proposal-${slug}.pdf — ${Math.round(buf.length / 1024)} KB`);

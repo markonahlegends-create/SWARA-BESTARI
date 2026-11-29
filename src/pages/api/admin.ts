@@ -30,6 +30,7 @@
  */
 import crypto from 'node:crypto';
 import { bersihkanHtml, adaIsiHtml } from '../../data/sanitize.js';
+import { statistikUntukDashboard, formatDurasi } from '../../data/statistik.mjs';
 
 export const prerender = false;
 
@@ -50,7 +51,6 @@ const FILES = {
   articles: 'src/data/content/articles.json',
   ads: 'src/data/content/ads.json',
   settings: 'src/data/content/settings.json',
-  traffic: 'src/data/content/traffic.json',
   podcast: 'src/data/content/podcast.json',
   contributors: 'src/data/content/contributors.json',
 };
@@ -232,38 +232,6 @@ async function triggerBuild() {
   }
 }
 
-/* ── Statistik cadangan ───────────────────────────────────── */
-/**
- * Dipakai bila traffic.json belum ada atau belum bisa dibaca.
- * Angkanya diturunkan dari data konten supaya dashboard tetap
- * punya bentuk grafik yang wajar, dan ditandai `estimated: true`
- * agar tidak disangka data pengukuran sebenarnya.
- */
-async function fallbackStats() {
-  const days = 30;
-  const today = new Date();
-  const daily = Array.from({ length: days }, (_, i) => {
-    const d = new Date(today);
-    d.setDate(d.getDate() - (days - 1 - i));
-    const weekend = [0, 6].includes(d.getDay());
-    const trend = 1 + (i / days) * 0.25;
-    const wobble = 1 + Math.sin(i * 1.7) * 0.08;
-    return {
-      date: d.toISOString().slice(0, 10),
-      views: Math.round(3000 * (weekend ? 0.84 : 1) * trend * wobble),
-    };
-  });
-  return {
-    estimated: true,
-    daily,
-    avgDuration: '—',
-    returnRate: '—',
-    sources: [],
-    devices: [],
-    topArticles: [],
-  };
-}
-
 /* ── Helper respons ───────────────────────────────────────── */
 const json = (obj, status = 200, headers = {}) =>
   new Response(JSON.stringify(obj), {
@@ -347,8 +315,15 @@ export async function ALL({ request }) {
   }
 
   if (action === 'stats') {
-    const { data } = await readFile(FILES.traffic).catch(() => ({ data: null }));
-    return json({ stats: data || (await fallbackStats()) });
+    if (!verifyToken(readCookie(request))) {
+      return json({ error: 'Sesi berakhir. Silakan masuk lagi.' }, 401);
+    }
+    const url = new URL(request.url);
+    const hari = Math.min(365, Math.max(7, Number(url.searchParams.get('days')) || 30));
+    /* Sumber angka sekarang Supabase (pengukuran sungguhan). Bila belum
+       dikonfigurasi, kembalikan `tersedia:false` — dashboard akan
+       menjelaskannya, bukan menampilkan angka karangan. */
+    return json({ stats: await statistikUntukDashboard(hari) });
   }
 
   /* ── Diagnostik: apakah token benar-benar bisa dipakai? ──
@@ -417,11 +392,11 @@ export async function ALL({ request }) {
   try {
     /* ── Baca seluruh konten ── */
     if (action === 'content') {
-      const [articles, ads, settings, traffic, podcast, contributors] = await Promise.all([
+      // `traffic` tidak lagi dibaca: statistik datang dari Supabase.
+      const [articles, ads, settings, podcast, contributors] = await Promise.all([
         readFile(FILES.articles),
         readFile(FILES.ads),
         readFile(FILES.settings),
-        readFile(FILES.traffic).catch(() => ({ data: null })),
         // Berkas baru: bila belum ada di repositori, dashboard tetap harus
         // bisa dibuka — jadi kegagalannya ditelan, bukan menggagalkan semua.
         readFile(FILES.podcast).catch(() => ({ data: null })),
@@ -433,7 +408,7 @@ export async function ALL({ request }) {
         settings: settings.data || {},
         podcast: podcast.data || { videos: [] },
         contributors: contributors.data || { people: [] },
-        stats: traffic.data || (await fallbackStats()),
+        stats: await statistikUntukDashboard(30),
       });
     }
 
