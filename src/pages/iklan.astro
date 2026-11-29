@@ -1,13 +1,57 @@
 ---
 import Base from '../layouts/Base.astro';
 import AdSlot from '../components/AdSlot.astro';
-import { adPackages, audience, adFormats, adSlots } from '../data/ads.js';
+import { adPackages, adFormats, adSlots } from '../data/ads.js';
 import { site } from '../data/site.js';
+import { ambilStatistik, formatDurasi, ringkasAngka } from '../data/statistik.mjs';
 
 // Berkas PDF dibuat oleh `npm run pdf` (scripts/build-pdf.mjs) dan
 // disimpan statis di public/unduhan — tidak dibuat ulang tiap build.
 const PDF_MEDIA_KIT = '/unduhan/media-kit-swara-bestari.pdf';
 const proposalPdf = (nama) => `/unduhan/proposal-${nama.toLowerCase()}.pdf`;
+
+/* ══ Angka audiens yang JUJUR ══
+   Sebelumnya blok ini memakai angka contoh di ads.json ("1,2 jt
+   kunjungan", "620 rb pembaca setia") — tidak ada hubungannya dengan
+   kenyataan, padahal halaman ini dibaca calon pemasang iklan.
+
+   Sekarang angkanya diambil dari statistik kunjungan yang benar-benar
+   tercatat. Bila belum ada data, yang ditampilkan adalah keadaan
+   sebenarnya ("0 kunjungan"), bukan angka besar yang menyesatkan. */
+/** Angka gaya Indonesia: 1284900 → "1.284.900". Dipakai di seluruh blok ini. */
+const num = (n: number) => new Intl.NumberFormat('id-ID').format(Number(n) || 0);
+
+const statRes = await ambilStatistik(30);
+const stat = statRes.ok ? statRes.data : null;
+const adaData = Boolean(stat && stat.totals.views > 0);
+
+const audiens = [
+  {
+    // Total kunjungan halaman selama 30 hari terakhir.
+    value: stat ? ringkasAngka(stat.totals.views) : '—',
+    label: 'Kunjungan / bulan',
+    note: stat ? `${num(stat.totals.views)} tampilan halaman, 30 hari terakhir` : 'Belum ada data kunjungan',
+  },
+  {
+    // Durasi sesi: rata-rata selisih halaman pertama dan terakhir.
+    value: stat && stat.avgDuration > 0 ? formatDurasi(stat.avgDuration) : '—',
+    label: 'Durasi sesi',
+    note: stat && stat.avgDuration > 0 ? 'rata-rata sesi multi-halaman' : 'Menunggu sesi pertama',
+  },
+  {
+    // Pengunjung unik = jumlah orang, bukan jumlah tampilan.
+    value: stat ? ringkasAngka(stat.totals.visitors) : '—',
+    label: 'Pembaca unik',
+    note: stat ? `${num(stat.totals.visitors)} pengunjung berbeda` : 'Belum ada data',
+  },
+  {
+    // Pembaca yang datang lebih dari sekali.
+    value: stat ? `${stat.returnRate}%` : '—',
+    label: 'Pembaca setia',
+    note: stat && stat.returnRate > 0 ? 'kembali lebih dari sekali' : 'Menunggu kunjungan berulang',
+  },
+];
+
 ---
 
 <Base
@@ -50,7 +94,7 @@ const proposalPdf = (nama) => `/unduhan/proposal-${nama.toLowerCase()}.pdf`;
   <section class="auc">
     <div class="wrap">
       <div class="auc__grid">
-        {audience.map((a, i) => (
+        {audiens.map((a, i) => (
           <div class="auc__stat" data-reveal style={`--d:${i * 0.08}s`}>
             <span class="auc__val">{a.value}</span>
             <span class="auc__label">{a.label}</span>
@@ -59,8 +103,12 @@ const proposalPdf = (nama) => `/unduhan/proposal-${nama.toLowerCase()}.pdf`;
         ))}
       </div>
       <p class="auc__source">
-        Sumber: Google Analytics 4 & survei pembaca, rata-rata Januari–Oktober 2026.
-        Data lengkap tersedia dalam media kit.
+        {adaData
+          ? `Sumber: pengukuran langsung situs Swara Bestari, ${stat?.hari || 30} hari terakhir
+             (diperbarui ${new Date(stat?.dibuatPada || Date.now()).toLocaleDateString('id-ID', {
+               day: 'numeric', month: 'long', year: 'numeric',
+             })}).`
+          : 'Angka akan muncul di sini setelah situs mulai dikunjungi. Kami tidak menampilkan perkiraan.'}
       </p>
     </div>
   </section>

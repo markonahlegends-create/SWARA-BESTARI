@@ -1,0 +1,142 @@
+---
+/**
+ * PencatatKunjungan — mengirim satu ping per halaman ke /api/track.
+ *
+ * Prinsip yang dijaga:
+ *   • Tanpa cookie pihak ketiga, tanpa data pribadi. Yang disimpan hanya:
+ *     halaman yang dibuka, sumber rujukan, jenis perangkat, dan dua UUID
+ *     acak (sesi & pengunjung) yang dibuat di peramban.
+ *   • Tidak memperlambat halaman: skrip berjalan setelah halaman tenang
+ *     (requestIdleCallback), dan kegagalan apa pun diabaikan diam-diam.
+ *   • Menghormati "Do Not Track" dan mode hemat data.
+ *   • Tidak mencatat /admin dan /api — kunjungan redaksi sendiri tidak
+ *     boleh mengacaukan angka pembaca.
+ */
+
+interface Props {
+  /** Slug artikel untuk halaman /tulisan/<slug>; kosong untuk halaman lain. */
+  slug?: string;
+}
+
+const { slug = '' } = Astro.props;
+---
+
+<script is:inline define:vars={{ slugAwal: slug }}>
+  (() => {
+    // Hormati pilihan privasi pengunjung.
+    const dnt =
+      navigator.doNotTrack === '1' ||
+      window.doNotTrack === '1' ||
+      navigator.msDoNotTrack === '1';
+    if (dnt || navigator.connection?.saveData) return;
+
+    const path = location.pathname;
+    if (path.startsWith('/admin') || path.startsWith('/api')) return;
+
+    /* ── Identitas acak, disimpan di peramban sendiri ──
+       sessionStorage: satu sesi (hilang saat tab ditutup).
+       localStorage: pengunjung yang sama dalam 180 hari. */
+    const baru = () =>
+      (crypto.randomUUID?.() ||
+        'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+          const r = (Math.random() * 16) | 0;
+          return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+        }));
+
+    const ambil = (kunci, jenis) => {
+      try {
+        const ada = (jenis === 'sesi' ? sessionStorage : localStorage).getItem(kunci);
+        if (ada) return ada;
+        const v = baru();
+        (jenis === 'sesi' ? sessionStorage : localStorage).setItem(kunci, v);
+        return v;
+      } catch {
+        return baru(); // mode privat dengan penyimpanan terkunci
+      }
+    };
+
+    const sessionId = ambil('sb_sesi', 'sesi');
+    const visitorId = ambil('sb_pengunjung', 'tetap');
+
+    /* ── Asal kunjungan ──
+       Dirujuk dari situs lain → ambil nama domainnya.
+       Tidak ada rujukan → "langsung". */
+    const asalKunjungan = (ref) => {
+      if (!ref) return 'langsung';
+      try {
+        const host = new URL(ref).hostname.replace(/^www\./, '');
+        if (host === location.hostname) return 'internal';
+        /* Dicocokkan per domain utuh (termasuk subdomain), bukan potongan
+           teks — supaya "netflix.com" tidak salah dianggap X/Twitter. */
+        const cocokDomain = (daftar) =>
+          daftar.some((d) => host === d || host.endsWith('.' + d));
+        if (
+          cocokDomain([
+            'google.com', 'google.co.id', 'bing.com', 'yahoo.com', 'duckduckgo.com',
+            'yandex.com', 'yandex.ru', 'search.brave.com', 'ecosia.org', 'baidu.com',
+          ])
+        )
+          return 'pencarian';
+        if (
+          cocokDomain([
+            'facebook.com', 'fb.com', 'm.facebook.com', 'instagram.com', 'twitter.com',
+            'x.com', 't.co', 'tiktok.com', 'linkedin.com', 'whatsapp.com', 'wa.me',
+            't.me', 'telegram.me', 'threads.net', 'youtube.com', 'line.me',
+          ])
+        )
+          return 'media sosial';
+        return host;
+      } catch {
+        return 'langsung';
+      }
+    };
+
+    const perangkat = () => {
+      const w = window.innerWidth;
+      const ua = navigator.userAgent;
+      if (/tablet|ipad/i.test(ua) || (w >= 768 && w <= 1024 && /mobile/i.test(ua))) return 'tablet';
+      if (/mobile|android|iphone/i.test(ua) || w < 768) return 'ponsel';
+      return 'desktop';
+    };
+
+    /* Slug artikel diambil dari alamat, bukan dari prop, agar tetap benar
+       bila komponen ini dipasang tanpa prop (mis. halaman daftar). */
+    const cocok = path.match(/^\/tulisan\/([^/]+)\/?$/);
+    const slug = slugAwal || (cocok ? decodeURIComponent(cocok[1]) : '');
+
+    const kirim = () => {
+      const isi = JSON.stringify({
+        path,
+        slug,
+        sessionId,
+        visitorId,
+        referrer: document.referrer || '',
+        source: asalKunjungan(document.referrer),
+        device: perangkat(),
+      });
+
+      // `keepalive` agar ping tetap terkirim walau pengunjung langsung
+      // berpindah halaman. Kegagalan diabaikan: statistik tidak boleh
+      // mengganggu pengalaman membaca.
+      try {
+        fetch('/api/track', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: isi,
+          keepalive: true,
+          credentials: 'omit',
+        }).catch(() => {});
+      } catch {
+        /* tidak apa-apa */
+      }
+    };
+
+    /* Kirim saat halaman sudah tenang — tidak berebut dengan pemuatan
+       gambar, font, dan skrip utama. */
+    if ('requestIdleCallback' in window) {
+      requestIdleCallback(kirim, { timeout: 3000 });
+    } else {
+      setTimeout(kirim, 1200);
+    }
+  })();
+</script>

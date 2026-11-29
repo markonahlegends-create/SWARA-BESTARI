@@ -4,6 +4,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import ProgressRail from '../components/ProgressRail.astro';
 import SearchDialog from '../components/SearchDialog.astro';
+import PencatatKunjungan from '../components/PencatatKunjungan.astro';
 import { site } from '../data/site.js';
 
 interface Props {
@@ -170,6 +171,7 @@ const titleTag = title === site.name ? title : `${title} — ${site.name}`;
     <Footer />
     <SearchDialog />
     <script src="../scripts/app.ts"></script>
+    <PencatatKunjungan />
   </body>
 </html>
 
