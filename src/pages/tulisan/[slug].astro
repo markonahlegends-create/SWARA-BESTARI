@@ -4,6 +4,7 @@ import AdSlot from '../../components/AdSlot.astro';
 import ArticleCard from '../../components/ArticleCard.astro';
 import RelatedInline from '../../components/RelatedInline.astro';
 import ArticleToc from '../../components/ArticleToc.astro';
+import ArticleBody from '../../components/ArticleBody.astro';
 import { articles, bySlug, related, formatDate } from '../../data/articles.js';
 import { rubrikBySlug, site } from '../../data/site.js';
 
@@ -42,6 +43,20 @@ for (const block of body) {
     }
   }
 }
+// Pecah `inserted` menjadi potongan isi, masing-masing diikuti satu sisipan
+// (iklan atau tautan terkait). Contoh: [p,p,p] + ad + [p,p] + related + [p].
+const potongan: { blocks: any[]; sisipan: string | null }[] = [];
+let kumpulan: any[] = [];
+for (const b of inserted) {
+  if (b.type === 'ad' || b.type === 'related') {
+    potongan.push({ blocks: kumpulan, sisipan: b.type });
+    kumpulan = [];
+  } else {
+    kumpulan.push(b);
+  }
+}
+if (kumpulan.length) potongan.push({ blocks: kumpulan, sisipan: null });
+
 // Dimensi intrinsik gambar: mencegah layout shift saat gambar dimuat.
 const IMG_SIZES: Record<string, [number, number]> = {'art-gallery.jpg':[1400,939],'cover-current.jpg':[900,1117],'diskursus-forum.jpg':[1400,939],'esai-library.jpg':[1000,1241],'hero-kronik.jpg':[1800,1005],'humaniora-hands.jpg':[1400,939],'jejak-archive.jpg':[1400,939],'khazanah-temple.jpg':[1600,1073],'poet-portrait.jpg':[900,1117],'seni-brush.jpg':[1400,939]};
 const imgW = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[0];
@@ -115,7 +130,7 @@ const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1]
         <a class="ashare__btn" href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(article.title)}`} target="_blank" rel="noopener" aria-label="Bagikan ke X">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-7.5 8.6L23 22h-6.9l-5.4-7-6.2 7H1.4l8-9.2L1 2h7.1l4.9 6.4L18.9 2zm-2.4 18h1.9L7.6 4H5.6l10.9 16z"/></svg>
         </a>
-        <a class="ashare__btn" href={`https://www.facebook.com/sharer/sharer.php?u=`} target="_blank" rel="noopener" aria-label="Bagikan ke Facebook">
+        <a class="ashare__btn" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(article.slug)}`} target="_blank" rel="noopener" aria-label="Bagikan ke Facebook">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.7l-.4 2.9h-2.3v7A10 10 0 0 0 22 12z"/></svg>
         </a>
         <a class="ashare__btn" href={`mailto:?subject=${encodeURIComponent(article.title)}`} aria-label="Kirim lewat surel">
@@ -139,26 +154,24 @@ const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1]
 
         {toc.length >= 2 && <ArticleToc items={toc} />}
 
-        {inserted.map((block, bi) => {
-          if (block.type === 'p') return <p>{block.text}</p>;
-          if (block.type === 'h2') return <h2 id={slugify(block.text)}>{block.text}</h2>;
-          if (block.type === 'quote')
-            return (
-              <blockquote>
-                <p>{block.text}</p>
-                <cite>{block.by}</cite>
-              </blockquote>
-            );
-          if (block.type === 'ad')
-            return (
-              <div class="aprose__ad">
-                <AdSlot format="leaderboard" />
-              </div>
-            );
-          if (block.type === 'related')
-            return <RelatedInline currentSlug={article.slug} rubrik={article.rubrik} />;
-          return null;
-        })}
+        {/* Iklan & tautan terkait tetap tampil di posisi yang sama seperti
+            sebelumnya: ArticleBody menaruh slot di tengah blok, dan isi
+            slot itu ditentukan di sini. */}
+        {/* Isi dipecah menjadi potongan di antara sisipan. Iklan dan tautan
+            terkait dirender di antara potongan, bukan lewat slot, supaya
+            posisinya persis seperti semula tanpa bergantung pada nama slot
+            yang harus tetap. */}
+        {potongan.map((bagian: any, bi: number) => (
+          <Fragment>
+            <ArticleBody blocks={bagian.blocks} slugify={slugify} />
+            {bagian.sisipan === 'ad' && (
+              <div class="aprose__ad"><AdSlot format="leaderboard" /></div>
+            )}
+            {bagian.sisipan === 'related' && (
+              <RelatedInline currentSlug={article.slug} rubrik={article.rubrik} />
+            )}
+          </Fragment>
+        ))}
 
         <!-- label & tag -->
         <footer class="aprose__foot">
@@ -550,6 +563,76 @@ const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1]
     color: var(--gold-700);
   }
   .aprose__ad { margin-block: 2.5em; }
+
+  /* ── blok isi lain yang dihasilkan editor ──
+     Semua memakai skala vertikal yang sama dengan paragraf, supaya tulisan
+     tetap terasa satu aliran meski isinya campuran. */
+  .aprose :global(h3) {
+    font-family: var(--serif-display);
+    font-size: clamp(1.15rem, 1.8vw, 1.4rem);
+    font-weight: 500;
+    line-height: 1.3;
+    margin-block: 1.9em 0.7em;
+  }
+  .aprose :global(ul),
+  .aprose :global(ol) {
+    margin-block: 0 1.4em;
+    padding-left: 1.4em;
+    color: var(--ink-soft);
+  }
+  .aprose :global(li) { margin-bottom: 0.5em; line-height: 1.75; }
+  .aprose :global(li::marker) { color: var(--gold-700); }
+  .aprose :global(.bimg),
+  .aprose :global(.bvideo) { margin-block: 2.25em; }
+  .aprose :global(.bimg img) {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .aprose :global(.bimg figcaption),
+  .aprose :global(.bvideo figcaption) {
+    margin-top: 0.7rem;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: var(--muted-2);
+    font-style: italic;
+  }
+  .aprose :global(.bvideo__frame) {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: var(--ink-2);
+  }
+  .aprose :global(.bvideo__frame iframe) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .aprose :global(.bhr) {
+    border: 0;
+    height: 1px;
+    width: 90px;
+    margin-block: 2.5em;
+    background: var(--gold-600);
+  }
+  .aprose :global(.bbtn) { margin-block: 1.6em 2em; }
+  .aprose :global(.bbtn a) {
+    display: inline-block;
+    padding: 0.62rem 1.25rem;
+    border: 1px solid var(--ink);
+    font-family: var(--sans);
+    font-size: 0.62rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink);
+    transition: background 0.25s, color 0.25s, border-color 0.25s;
+  }
+  .aprose :global(.bbtn a:hover) {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
 
   .aprose__foot {
     margin-top: 3em;

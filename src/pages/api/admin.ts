@@ -50,6 +50,8 @@ const FILES = {
   ads: 'src/data/content/ads.json',
   settings: 'src/data/content/settings.json',
   traffic: 'src/data/content/traffic.json',
+  podcast: 'src/data/content/podcast.json',
+  contributors: 'src/data/content/contributors.json',
 };
 
 /* ── Utilitas kriptografi ─────────────────────────────────── */
@@ -402,16 +404,22 @@ export async function ALL({ request }) {
   try {
     /* ── Baca seluruh konten ── */
     if (action === 'content') {
-      const [articles, ads, settings, traffic] = await Promise.all([
+      const [articles, ads, settings, traffic, podcast, contributors] = await Promise.all([
         readFile(FILES.articles),
         readFile(FILES.ads),
         readFile(FILES.settings),
         readFile(FILES.traffic).catch(() => ({ data: null })),
+        // Berkas baru: bila belum ada di repositori, dashboard tetap harus
+        // bisa dibuka — jadi kegagalannya ditelan, bukan menggagalkan semua.
+        readFile(FILES.podcast).catch(() => ({ data: null })),
+        readFile(FILES.contributors).catch(() => ({ data: null })),
       ]);
       return json({
         articles: articles.data || [],
         ads: ads.data || {},
         settings: settings.data || {},
+        podcast: podcast.data || { videos: [] },
+        contributors: contributors.data || { people: [] },
         stats: traffic.data || (await fallbackStats()),
       });
     }
@@ -440,19 +448,72 @@ export async function ALL({ request }) {
       const blocks = [];
       const judulPenulis = cleanText(input.author);
 
-      const pushBlok = (type, text) => {
-        const t = String(text || '').trim();
-        if (!t) return;
-        if (type === 'h2') blocks.push({ type: 'h2', text: t.replace(/^#+\s*/, '') });
-        else if (type === 'quote')
-          blocks.push({ type: 'quote', text: t.replace(/^>\s*/, ''), by: judulPenulis });
-        else blocks.push({ type: 'p', text: t.replace(/\n/g, ' ') });
+      /* Tipe blok yang dikenal halaman artikel. Daftar ini harus sejalan
+         dengan src/components/ArticleBody.astro: blok yang lolos ke sini
+         tetapi tidak dikenal di sana akan tampil kosong. */
+      const TIPE_BLOK = new Set(['p', 'h2', 'h3', 'quote', 'ul', 'ol', 'img', 'video', 'btn', 'hr']);
+
+      /* Teks blok dibatasi panjangnya supaya satu kiriman nakal tidak
+         membengkakkan berkas data. */
+      const potong = (v, n = 20000) => String(v ?? '').slice(0, n);
+
+      const blokBaru = (b: any) => {
+        // Tipe asing dibuang, bukan diubah menjadi paragraf: blok seperti
+        // iframe atau tombol tanpa alamat tidak boleh menyisakan paragraf
+        // kosong di artikel.
+        if (!TIPE_BLOK.has(String(b.type))) return null;
+        const type = String(b.type);
+
+        if (type === 'hr') return { type };
+
+        if (type === 'img') {
+          const src = cleanText(b.src);
+          if (!src) return null;
+          return {
+            type,
+            src: potong(src, 500),
+            caption: potong(cleanText(b.caption), 300),
+            alt: potong(cleanText(b.alt), 300),
+          };
+        }
+
+        if (type === 'video') {
+          const src = cleanText(b.src);
+          if (!src) return null;
+          return { type, src: potong(src, 500), caption: potong(cleanText(b.caption), 300) };
+        }
+
+        if (type === 'btn') {
+          const teks = potong(cleanText(b.text), 200);
+          const src = cleanText(b.src);
+          if (!teks || !src) return null;
+          return { type, text: teks, src: potong(src, 500) };
+        }
+
+        // Blok teks. Daftar menyimpan satu butir per baris, jadi baris baru
+        // dipertahankan; paragraf menghormati baris baru juga (dirender <br>).
+        const t = potong(String(b.text ?? '').trim());
+        if (!t) return null;
+        if (type === 'h2' || type === 'h3') {
+          return { type, text: t.replace(/^#+\s*/, '') };
+        }
+        if (type === 'quote') {
+          const by = potong(cleanText(b.by), 200);
+          return by ? { type, text: t, by } : { type, text: t };
+        }
+        return { type, text: t };
+      };
+
+      const pushBlok = (type, text, extra = {}) => {
+        const jadi = blokBaru({ type, text, ...extra });
+        if (jadi) blocks.push(jadi);
       };
 
       if (Array.isArray(input.body)) {
         for (const b of input.body) {
           if (!b || typeof b !== 'object') continue;
-          pushBlok(String(b.type || 'p'), b.text);
+          const jadi = blokBaru(b);
+          if (jadi) blocks.push(jadi);
         }
       } else {
         for (const chunk of String(input.body || '').split(/\n{2,}/)) {
@@ -541,11 +602,81 @@ export async function ALL({ request }) {
     }
 
     /* ── Simpan pengaturan situs ── */
+    /* ── Simpan video podcast ── */
+    if (action === 'save-podcast' && method === 'POST') {
+      const input = await request.json();
+      const daftar = Array.isArray(input?.videos) ? input.videos : [];
+
+      /* Hanya simpan butir yang punya tautan; judul boleh kosong (akan
+         ditampilkan tanpa judul). Tautan dibatasi panjangnya agar satu
+         kiriman nakal tidak membengkakkan berkas. */
+      const videos = daftar
+        .map((v: any) => ({
+          url: String(v?.url || '').trim().slice(0, 500),
+          title: String(v?.title || '').trim().slice(0, 200),
+          desc: String(v?.desc || '').trim().slice(0, 500),
+          date: String(v?.date || '').trim().slice(0, 60),
+        }))
+        .filter((v: any) => v.url);
+
+      const isi = {
+        enabled: input?.enabled !== false,
+        eyebrow: String(input?.eyebrow || '').trim().slice(0, 120),
+        headingLead: String(input?.headingLead || '').trim().slice(0, 120),
+        headingEm: String(input?.headingEm || '').trim().slice(0, 120),
+        intro: String(input?.intro || '').trim().slice(0, 600),
+        videos,
+      };
+
+      const ada = await readFile(FILES.podcast).catch(() => null);
+      await writeFile(
+        FILES.podcast,
+        isi,
+        `Perbarui video podcast (${videos.length} video)`,
+        ada?.sha
+      );
+      return json({ ok: true, count: videos.length, build: await triggerBuild() });
+    }
+
+    /* ── Simpan kontributor ── */
+    if (action === 'save-contributors' && method === 'POST') {
+      const input = await request.json();
+      const daftar = Array.isArray(input?.people) ? input.people : [];
+
+      const people = daftar
+        .map((p: any) => ({
+          name: String(p?.name || '').trim().slice(0, 120),
+          role: String(p?.role || '').trim().slice(0, 120),
+          field: String(p?.field || '').trim().slice(0, 120),
+          initials: String(p?.initials || '').trim().slice(0, 3).toUpperCase(),
+          photo: String(p?.photo || '').trim().slice(0, 500),
+        }))
+        .filter((p: any) => p.name);
+
+      const isi = {
+        enabled: input?.enabled !== false,
+        eyebrow: String(input?.eyebrow || '').trim().slice(0, 120),
+        titleLead: String(input?.titleLead || '').trim().slice(0, 120),
+        titleEm: String(input?.titleEm || '').trim().slice(0, 120),
+        intro: String(input?.intro || '').trim().slice(0, 600),
+        people,
+      };
+
+      const ada = await readFile(FILES.contributors).catch(() => null);
+      await writeFile(
+        FILES.contributors,
+        isi,
+        `Perbarui daftar kontributor (${people.length} orang)`,
+        ada?.sha
+      );
+      return json({ ok: true, count: people.length, build: await triggerBuild() });
+    }
+
     if (action === 'save-settings' && method === 'POST') {
       const input = await request.json();
       const { data: current, sha } = await readFile(FILES.settings);
       const settings = current || {};
-      for (const key of ['site', 'nav', 'secondaryNav', 'rubrik']) {
+      for (const key of ['site', 'nav', 'secondaryNav', 'rubrik', 'editorNote']) {
         if (input[key] !== undefined) settings[key] = input[key];
       }
       await writeFile(FILES.settings, settings, 'Ubah pengaturan situs', sha);

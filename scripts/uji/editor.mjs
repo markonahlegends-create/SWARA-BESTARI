@@ -25,7 +25,13 @@ const ids = [...new Set([...sumber.matchAll(/\$\('#([\w-]+)'\)/g)].map((m) => m[
 const t = [];
 const cek = (nama, ok, info = '') => t.push({ nama, ok: !!ok, info });
 
-const hilang = ids.filter((id) => !document.getElementById(id));
+/* Sebagian id dibuat OLEH skrip (bukan ada di HTML awal) — mis. bidang
+   paragraf & sakelar pada panel Surat Redaksi, yang isinya dirender dari
+   settings.json. Untuk itu, kehadirannya diperiksa di dalam kode skrip
+   sendiri: id yang ditulis sebagai id="..." di skrip dianggap sah. */
+const dibuatSkrip = new Set([...sumber.matchAll(/id="([\w-]+)"/g)].map((m) => m[1]));
+
+const hilang = ids.filter((id) => !document.getElementById(id) && !dibuatSkrip.has(id));
 cek('Semua field yang dipanggil skrip ada di DOM', hilang.length === 0,
   hilang.length ? `hilang: ${hilang.join(', ')}` : `${ids.length} id diperiksa`);
 

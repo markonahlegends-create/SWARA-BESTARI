@@ -270,7 +270,7 @@ async function main() {
     ['beranda', 'Edisi No. 84', 'Swara Bestari', 'hero-kronik.jpg', 'MAJALAH DIGITAL SENI & KEBUDAYAAN'],
     ['arsip', 'Arsip', 'Semua yang Pernah Kami Tulis', 'jejak-archive.jpg', 'EDISI 01 — 84'],
     ['iklan', 'Ruang Iklan', 'Hadir di Tengah Pembaca yang Menghargai', 'art-gallery.jpg', 'MEDIA KIT & TARIF 2026'],
-    ['podcast', 'Podcast', 'Suara yang Menjaga Ingatan', 'diskursus-forum.jpg', 'PERCAKAPAN PANJANG'],
+    ['podcast', 'Tonton', 'Suara dari Balik Halaman', 'diskursus-forum.jpg', 'VIDEO & PERCAKAPAN'],
     ['tentang', 'Tentang', 'Mengapa Kami Menulis', 'esai-library.jpg', 'REDAKSI & PEDOMAN'],
     ['ruang-baca', 'Ruang Baca', 'Rak Pribadi Anda', 'seni-brush.jpg', 'SIMPANAN & RIWAYAT'],
     ['404', 'Halaman Hilang', 'Yang Anda Cari Sudah Pergi', 'hero-kronik.jpg', 'KEMBALI KE BERANDA'],

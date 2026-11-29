@@ -55,16 +55,6 @@ const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1]
 ---
 
 <Base title={site.name} description={site.description} image="/og/beranda.jpg">
-  <!-- ═════════ META STRIP ═════════ -->
-  <div class="meta-strip">
-    <div class="wrap meta-strip__inner">
-      <span class="meta-strip__edition">Edisi No. 84 · November 2026</span>
-      <span class="meta-strip__sep"></span>
-      <span class="meta-strip__theme">Tema: <em>Yang Bertahan dan Yang Pergi</em></span>
-      <span class="meta-strip__right">Vol. VII</span>
-    </div>
-  </div>
-
   <!-- ═════════ HERO ═════════ -->
   <section class="hero">
     {/* Arsip benar-benar kosong: tampilkan ajakan, bukan halaman rusak. */}
@@ -346,38 +336,6 @@ const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1]
 </Base>
 
 <style>
-  /* ── meta strip ── */
-  .meta-strip {
-    border-bottom: 1px solid var(--line-soft);
-    background: var(--paper);
-  }
-  .meta-strip__inner {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding-block: 0.7rem;
-    font-family: var(--sans);
-    font-size: 0.6rem;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--muted-2);
-  }
-  .meta-strip__sep {
-    width: 18px;
-    height: 1px;
-    background: var(--gold-600);
-    opacity: 0.5;
-  }
-  .meta-strip__theme em {
-    font-family: var(--serif-body);
-    font-style: italic;
-    font-size: 0.76rem;
-    letter-spacing: 0.02em;
-    text-transform: none;
-    color: var(--ink-soft);
-  }
-  .meta-strip__right { margin-left: auto; color: var(--gold-700); }
-
   /* ── hero ── */
   .hero { padding-top: clamp(2rem, 4vw, 3.25rem); }
   .hero__lead { padding-top: 0; }
@@ -964,6 +922,5 @@ const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1]
     .hero__side { grid-template-columns: 1fr; }
     .hub__lead, .hub__two { grid-template-columns: 1fr; }
     .ticker__label { padding-inline: 1rem; font-size: 0.55rem; }
-    .meta-strip__theme { display: none; }
   }
 </style>
