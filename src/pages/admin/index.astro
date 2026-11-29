@@ -351,42 +351,154 @@ const SITE = 'Swara Bestari';
           </div>
         </section>
 
-        <section class="view" data-view="stats" hidden>
-          <header class="vh">
+        <section class="view stv" data-view="stats" hidden>
+          <header class="vh stv__head">
             <div>
-              <span class="eyebrow">Analitik</span>
+              <span class="eyebrow">Analitik · data kunjungan sungguhan</span>
               <h1 class="vh__title">Statistik</h1>
+              <p class="stv__sub" id="stats-periode">30 hari terakhir</p>
+            </div>
+            <div class="stv__actions">
+              <div class="stv__pilih" role="group" aria-label="Rentang waktu">
+                <button class="stv__tab" data-hari="7">7 hari</button>
+                <button class="stv__tab is-on" data-hari="30">30 hari</button>
+                <button class="stv__tab" data-hari="90">90 hari</button>
+              </div>
+              <button class="btn btn--ghost btn--sm" id="stats-refresh">Segarkan</button>
+              <a class="btn btn--gold btn--sm" href="/iklan" target="_blank" rel="noopener">Lihat /iklan</a>
             </div>
           </header>
+
           <div class="notebox" id="stats-note" hidden></div>
-          <div class="cards" id="stat-cards"></div>
-          <div class="panel">
-            <div class="panel__h">
-              <h2 class="panel__t">Pembaca harian</h2>
-              <span class="panel__meta">30 hari terakhir</span>
+          <div class="stv__kpi" id="stat-cards"></div>
+          <!-- Baris 1: tren besar + kalender panas -->
+          <div class="stv__row stv__row--utama">
+            <div class="panel stp">
+              <div class="panel__h">
+                <div>
+                  <h2 class="panel__t">Tren kunjungan</h2>
+                  <p class="stp__sub">Garis emas: kunjungan halaman · garis putus-putus: pengunjung unik</p>
+                </div>
+                <div class="stp__legend">
+                  <span><i class="stp__dot" style="background:#b08736"></i>Kunjungan</span>
+                  <span><i class="stp__dash"></i>Pengunjung unik</span>
+                </div>
+              </div>
+              <div id="chart-tren" class="stv__svg"></div>
             </div>
-            <div class="chart" id="chart"></div>
+
+            <div class="panel stp stp--kal">
+              <div class="panel__h">
+                <div>
+                  <h2 class="panel__t">Kalender kunjungan</h2>
+                  <p class="stp__sub" id="kal-bulan">—</p>
+                </div>
+              </div>
+              <div id="chart-kalender" class="stv__kal"></div>
+              <div class="stp__skala">
+                <span>sepi</span>
+                <i style="background:#efe8d9"></i><i style="background:#efe0bd"></i>
+                <i style="background:#e2c98c"></i><i style="background:#d0af62"></i>
+                <i style="background:#2a2621"></i>
+                <span>ramai</span>
+              </div>
+            </div>
           </div>
-          <div class="grid2">
-            <div class="panel">
-              <div class="panel__h"><h2 class="panel__t">Sumber kunjungan</h2></div>
-              <ul class="bars" id="source-bars"></ul>
+
+          <!-- Baris 2: corong, sumber, perangkat -->
+          <div class="stv__row stv__row--tiga">
+            <div class="panel stp">
+              <div class="panel__h">
+                <div>
+                  <h2 class="panel__t">Corong pembaca</h2>
+                  <p class="stp__sub">Dari kunjungan sampai pembaca yang kembali</p>
+                </div>
+              </div>
+              <div class="stf" id="chart-corong"></div>
             </div>
-            <div class="panel">
-              <div class="panel__h"><h2 class="panel__t">Perangkat</h2></div>
-              <ul class="bars" id="device-bars"></ul>
+
+            <div class="panel stp">
+              <div class="panel__h">
+                <div>
+                  <h2 class="panel__t">Sumber kunjungan</h2>
+                  <p class="stp__sub">Dari mana pembaca datang</p>
+                </div>
+              </div>
+              <div class="std__wrap" id="chart-sumber"></div>
+            </div>
+
+            <div class="panel stp">
+              <div class="panel__h">
+                <div>
+                  <h2 class="panel__t">Perangkat</h2>
+                  <p class="stp__sub">Layar yang dipakai membaca</p>
+                </div>
+              </div>
+              <div class="std__wrap" id="chart-perangkat"></div>
             </div>
           </div>
-          <div class="panel">
+
+          <!-- Baris 3: jam ramai + artikel terpopuler + halaman -->
+          <div class="stv__row stv__row--dua">
+            <div class="panel stp">
+              <div class="panel__h">
+                <div>
+                  <h2 class="panel__t">Jam ramai</h2>
+                  <p class="stp__sub">Waktu pembaca paling banyak membuka situs</p>
+                </div>
+              </div>
+              <div id="chart-jam"></div>
+            </div>
+
+            <div class="panel stp">
+              <div class="panel__h">
+                <div>
+                  <h2 class="panel__t">Tayangan harian</h2>
+                  <p class="stp__sub">Kunjungan (emas) vs pengunjung unik (arang)</p>
+                </div>
+              </div>
+              <div id="chart-batang" class="stv__svg"></div>
+            </div>
+          </div>
+
+          <div class="stv__row stv__row--dua">
+            <div class="panel stp">
+              <div class="panel__h">
+                <div>
+                  <h2 class="panel__t">Artikel paling dibaca</h2>
+                  <p class="stp__sub">Klik judul untuk membuka artikelnya</p>
+                </div>
+              </div>
+              <div class="stb-wrap" id="top-rows"></div>
+            </div>
+
+            <div class="panel stp">
+              <div class="panel__h">
+                <div>
+                  <h2 class="panel__t">Halaman paling dibuka</h2>
+                  <p class="stp__sub">Seluruh halaman, bukan hanya artikel</p>
+                </div>
+              </div>
+              <div class="stb-wrap" id="top-pages"></div>
+            </div>
+          </div>
+
+          <!-- Baris 4: laporan untuk klien -->
+          <div class="panel stp stp--lapor">
             <div class="panel__h">
-              <h2 class="panel__t">Artikel paling dibaca</h2>
+              <div>
+                <h2 class="panel__t">Laporan siap kirim</h2>
+                <p class="stp__sub">
+                  Rangkuman angka nyata dalam teks polos — tempel ke surel atau WhatsApp klien.
+                </p>
+              </div>
+              <div class="stp__aksi">
+                <button class="btn btn--gold btn--sm" id="lapor-salin">Salin laporan</button>
+                <button class="btn btn--ghost btn--sm" id="lapor-unduh">Unduh .txt</button>
+              </div>
             </div>
-            <div class="tblwrap">
-              <table class="tbl">
-                <thead><tr><th>#</th><th>Judul</th><th>Kunjungan</th><th></th></tr></thead>
-                <tbody id="top-rows"></tbody>
-              </table>
-            </div>
+            <pre class="stp__lapor" id="lapor-isi">Belum ada data.</pre>
+          </div>
           </div>
         </section>
 
@@ -995,6 +1107,212 @@ const SITE = 'Swara Bestari';
         transition: opacity 0.15s;
       }
       .chart__bar:hover { opacity: 1; }
+
+
+      /* ══════════════════════════════════════════════════════════
+         STATISTIK — laporan bergaya terbitan, bukan dasbor generik.
+         Semua warna memakai token identitas situs: gading, emas antik,
+         arang. Setiap grafik dibuat dari angka nyata (src/data/grafik.mjs);
+         bila belum ada kunjungan, panelnya bilang apa adanya.
+         ══════════════════════════════════════════════════════════ */
+      .stv { --st-gading: #f4efe4; --st-gading2: #efe8d9; }
+      .stv__head { align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+      .stv__sub {
+        margin: 0.35rem 0 0;
+        font-size: 0.78rem;
+        color: var(--muted);
+        letter-spacing: 0.02em;
+      }
+      .stv__actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+      .stv__pilih {
+        display: inline-flex;
+        border: 1px solid var(--line);
+        border-radius: 2px;
+        overflow: hidden;
+        background: var(--card);
+      }
+      .stv__tab {
+        background: none;
+        border: 0;
+        padding: 0.42rem 0.7rem;
+        font-size: 0.74rem;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        border-right: 1px solid var(--line);
+        transition: background 0.15s, color 0.15s;
+      }
+      .stv__tab:last-child { border-right: 0; }
+      .stv__tab:hover { background: #fbf7ee; color: var(--ink); }
+      .stv__tab.is-on { background: var(--ink); color: #f6f2e9; }
+
+      /* Kartu KPI */
+      .stv__kpi {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+        gap: 0.85rem;
+        margin-bottom: 1.25rem;
+      }
+      .stk {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-top: 2px solid var(--gold);
+        border-radius: 3px;
+        padding: 0.9rem 1rem 0.8rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+      }
+      .stk__label {
+        font-size: 0.62rem;
+        letter-spacing: 0.17em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .stk__val {
+        font-family: 'Bodoni Moda', Georgia, serif;
+        font-size: 2rem;
+        line-height: 1.05;
+        margin: 0.2rem 0 0.1rem;
+        font-variant-numeric: lining-nums tabular-nums;
+      }
+      .stk__row { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; min-height: 1.05rem; }
+      .stk__delta {
+        font-size: 0.7rem;
+        font-weight: 500;
+        padding: 0.06rem 0.34rem;
+        border-radius: 2px;
+        font-variant-numeric: tabular-nums;
+      }
+      .stk__delta.is-up { color: var(--ok); background: #eaf1ec; }
+      .stk__delta.is-down { color: var(--err); background: #fdf0ef; }
+      .stk__delta--nihil { color: var(--muted); background: var(--st-gading2); }
+      .stk__note { font-size: 0.72rem; color: var(--muted); }
+
+      /* Baris panel */
+      .stv__row { display: grid; gap: 1.25rem; margin-bottom: 1.25rem; }
+      .stv__row--utama { grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr); }
+      .stv__row--tiga { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .stv__row--dua { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      @media (max-width: 1180px) {
+        .stv__row--utama, .stv__row--tiga, .stv__row--dua { grid-template-columns: 1fr; }
+      }
+      .stp { margin-bottom: 0; min-width: 0; }
+      .stp__sub { margin: 0.2rem 0 0; font-size: 0.74rem; color: var(--muted); max-width: 46ch; }
+      .stp__legend { display: flex; gap: 0.9rem; font-size: 0.7rem; color: var(--muted); flex-wrap: wrap; }
+      .stp__legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+      .stp__dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+      .stp__dash { width: 16px; height: 0; border-top: 1.5px dashed #2a2621; display: inline-block; opacity: 0.75; }
+
+      /* Grafik SVG: selalu menyesuaikan lebar panel */
+      .stv__svg { width: 100%; }
+      .stv__svg svg, .stg { width: 100%; height: auto; display: block; overflow: visible; }
+      .stg text, .std text, .stk2 text, .stj text { font-family: 'Jost', system-ui, sans-serif; }
+
+      /* Kalender panas */
+      .stv__kal { display: flex; justify-content: center; overflow-x: auto; padding-bottom: 0.25rem; }
+      /* Kalender dibatasi tingginya, bukan lebarnya: sel tetap besar dan
+         terbaca, panel tidak menjadi jangkung. */
+      .stk2 { max-width: 100%; max-height: 318px; width: auto; height: auto; }
+      .stp__skala {
+        display: flex;
+        align-items: center;
+        gap: 0.28rem;
+        margin-top: 0.85rem;
+        font-size: 0.66rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .stp__skala i { width: 15px; height: 15px; border-radius: 3px; display: inline-block; }
+
+      /* Donat + legenda */
+      .std__wrap { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+      .std { width: 152px; height: 152px; flex: 0 0 auto; }
+      .stl { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.42rem; flex: 1 1 150px; min-width: 0; }
+      .stl li { display: grid; grid-template-columns: 10px 1fr auto auto; align-items: center; gap: 0.45rem; font-size: 0.8rem; }
+      .stl__dot { width: 8px; height: 8px; border-radius: 2px; }
+      .stl__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .stl__val { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+      .stl__pct { color: var(--muted); font-size: 0.72rem; min-width: 2.4em; text-align: right; font-variant-numeric: tabular-nums; }
+      .stl__kosong { color: var(--muted); font-size: 0.82rem; }
+
+      /* Corong */
+      .stf { display: grid; gap: 0.7rem; }
+      .stf__step { display: grid; gap: 0.22rem; }
+      .stf__head { display: flex; align-items: baseline; gap: 0.45rem; font-size: 0.82rem; }
+      .stf__no { color: var(--gold); font-size: 0.66rem; letter-spacing: 0.1em; }
+      .stf__label { flex: 1; }
+      .stf__val { font-variant-numeric: tabular-nums; font-weight: 500; }
+      .stf__bar { height: 9px; background: var(--st-gading2); border-radius: 2px; overflow: hidden; }
+      .stf__bar span {
+        display: block;
+        height: 100%;
+        background: linear-gradient(90deg, var(--gold-soft, #f0e3c2), var(--gold));
+        border-radius: 2px;
+      }
+      .stf__step:nth-child(4) .stf__bar span { background: linear-gradient(90deg, #d8c79c, #2a2621); }
+      .stf__ket { font-size: 0.68rem; color: var(--muted); }
+
+      /* Peringkat batang horizontal */
+      .stb-wrap { display: grid; gap: 0.1rem; }
+      .stb {
+        display: grid;
+        grid-template-columns: 1.7rem minmax(0, 1fr) minmax(60px, 22%) auto;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.42rem 0.1rem;
+        border-bottom: 1px solid #f0ebdf;
+        color: inherit;
+        text-decoration: none;
+      }
+      .stb:last-child { border-bottom: 0; }
+      a.stb:hover { background: #fdfaf3; }
+      a.stb:hover .stb__label { text-decoration: underline; text-underline-offset: 2px; }
+      .stb__no { font-size: 0.66rem; color: var(--gold); letter-spacing: 0.08em; }
+      .stb__label { font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; }
+      .stb__sub { display: block; font-size: 0.68rem; color: var(--muted); }
+      .stb__meter { height: 6px; background: var(--st-gading2); border-radius: 3px; overflow: hidden; }
+      .stb__meter span { display: block; height: 100%; background: var(--gold); border-radius: 3px; }
+      .stb__val { font-size: 0.8rem; font-variant-numeric: tabular-nums; text-align: right; min-width: 4.6em; }
+      .stb__pct { display: block; font-size: 0.66rem; color: var(--muted); }
+      .stkosong { color: var(--muted); font-size: 0.82rem; margin: 0; padding: 0.6rem 0; }
+
+      /* Jam ramai */
+      .stj { width: 100%; height: auto; display: block; }
+      .stj__ket { margin: 0.5rem 0 0; font-size: 0.72rem; color: var(--muted); }
+
+      /* Laporan siap kirim */
+      .stp--lapor { background: #fbf8f1; border-style: dashed; }
+      .stp__aksi { display: flex; gap: 0.45rem; flex-wrap: wrap; }
+      .stp__lapor {
+        margin: 0;
+        padding: 1rem 1.1rem;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        font-family: 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
+        font-size: 0.76rem;
+        line-height: 1.65;
+        color: var(--ink-soft);
+        white-space: pre-wrap;
+        word-break: break-word;
+        max-height: 22rem;
+        overflow: auto;
+      }
+      @media (max-width: 860px) {
+        .stv__kpi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .stk__val { font-size: 1.6rem; }
+        .stv__actions { width: 100%; }
+        .std__wrap { justify-content: center; }
+      }
+      @media (max-width: 560px) {
+        .stv__kpi { grid-template-columns: 1fr; }
+        .stv__tab { padding: 0.4rem 0.55rem; font-size: 0.7rem; }
+        .std { width: 130px; height: 130px; }
+        .stb { grid-template-columns: 1.4rem minmax(0, 1fr) auto; }
+        .stb__meter { display: none; }
+        .stp__lapor { font-size: 0.7rem; }
+      }
 
       /* ══ Batang persen ══ */
       .bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.85rem; }
@@ -1630,6 +1948,10 @@ const SITE = 'Swara Bestari';
       /* ═══════════════════════════════════════════════════════════
          Dashboard — logika klien
          ═══════════════════════════════════════════════════════════ */
+      /* Pembuat grafik SVG — murni fungsi, tanpa dependensi. Dasbor
+         Statistik memakainya untuk mengubah angka Supabase menjadi
+         laporan yang bisa dibaca admin maupun calon pengiklan. */
+      import * as G from '../../data/grafik.mjs';
       const $ = (sel) => document.querySelector(sel);
       const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
@@ -3001,109 +3323,240 @@ const SITE = 'Swara Bestari';
         }
       });
 
-      /* ══ Statistik ══
-         Sumbernya Supabase (pengukuran kunjungan sungguhan). Tidak ada lagi
-         angka contoh: bila belum ada data, dashboard mengatakannya terus
-         terang, bukan menampilkan grafik karangan. */
+      /* ══════════════════════════════════════════════════════════
+         STATISTIK — laporan dari kunjungan yang benar-benar tercatat.
+         Sumber tunggal: state.stats (Supabase, lewat /api/admin?action=stats).
+         Tidak ada angka contoh. Bila belum ada data, panelnya jujur bilang
+         begitu — bukan menggambar grafik karangan.
+         ══════════════════════════════════════════════════════════ */
       function renderStats() {
         const s = state.stats || {};
         const tersedia = s.tersedia !== false;
         const daily = Array.isArray(s.daily) ? s.daily : [];
-        const totals = s.totals || { views: 0, visitors: 0, sessions: 0, allViews: 0 };
-        const totalViews = totals.views || 0;
-        const hariAdaData = daily.filter((d) => (d.views || 0) > 0).length;
-        const avg = daily.length ? Math.round(totalViews / daily.length) : 0;
+        const totals = s.totals || {};
+        const banding = s.compare || {};
+        const hari = s.hari || 30;
+        const views = totals.views || 0;
+        const adaData = tersedia && views > 0;
 
-        /* Pemberitahuan jujur di atas kartu bila statistik belum siap
-           atau belum ada kunjungan sama sekali. */
+        /* ── Judul periode ── */
+        const periode = G.judulPeriode(daily.map((d) => d.date));
+        const sub = $('#stats-periode');
+        if (sub) {
+          sub.textContent = adaData
+            ? `${hari} hari terakhir${periode ? ` · s.d. ${periode}` : ''} · ${num(views)} kunjungan`
+            : `${hari} hari terakhir`;
+        }
+
+        /* ── Tombol rentang waktu ── */
+        $$('.stv__tab').forEach((b) => b.classList.toggle('is-on', Number(b.dataset.hari) === hari));
+
+        /* ── Catatan jujur ── */
         const catatan = $('#stats-note');
         if (catatan) {
           if (!tersedia) {
             catatan.hidden = false;
-            catatan.innerHTML = `<b>Statistik belum aktif.</b> ${esc(s.alasan || 'Sumber data belum dikonfigurasi.')}
-              Angka akan muncul setelah kunjungan pertama tercatat.`;
-          } else if (totalViews === 0) {
+            catatan.innerHTML = `<b>Statistik belum aktif.</b> ${esc(
+              s.alasan || 'Sumber data belum dikonfigurasi.'
+            )} Angka akan muncul setelah kunjungan pertama tercatat.`;
+          } else if (views === 0) {
             catatan.hidden = false;
-            catatan.innerHTML = `<b>Belum ada kunjungan tercatat.</b> Pencatat kunjungan sudah terpasang di setiap halaman —
-              angka akan muncul di sini begitu ada pembaca.`;
+            catatan.innerHTML =
+              '<b>Belum ada kunjungan tercatat.</b> Pencatat kunjungan sudah terpasang di setiap halaman — ' +
+              'angka akan muncul di sini begitu ada pembaca. Tidak ada perkiraan yang ditampilkan.';
           } else {
             catatan.hidden = true;
             catatan.innerHTML = '';
           }
         }
 
-        const kartu = [
-          ['Kunjungan', num(totalViews), `${hariAdaData} hari ada kunjungan`],
-          ['Pengunjung unik', num(totals.visitors || 0), 'orang berbeda'],
-          ['Durasi sesi', s.avgDuration > 0 ? durasi(s.avgDuration) : '—', 'rata-rata per sesi'],
-          ['Pembaca kembali', totalViews > 0 ? `${s.returnRate || 0}%` : '—', 'datang lebih dari sekali'],
-        ];
-        $('#stat-cards').innerHTML = kartu
-          .map(
-            ([l, v, sub]) => `
-          <div class="kpi">
-            <span class="kpi__label">${l}</span>
-            <p class="kpi__val">${v}</p>
-            <span class="kpi__delta">${sub}</span>
-          </div>`
-          )
-          .join('');
+        /* ── Kartu KPI (dengan pembanding periode sebelumnya) ── */
+        $('#stat-cards').innerHTML = G.kartuKpi([
+          {
+            label: 'Kunjungan',
+            nilai: num(views),
+            sekarang: views,
+            sebelumnya: banding.views,
+            catatan: 'tampilan halaman',
+          },
+          {
+            label: 'Pengunjung unik',
+            nilai: num(totals.visitors || 0),
+            sekarang: totals.visitors || 0,
+            sebelumnya: banding.visitors,
+            catatan: 'orang berbeda',
+          },
+          {
+            label: 'Durasi sesi',
+            nilai: s.avgDuration > 0 ? durasi(s.avgDuration) : '—',
+            sekarang: s.avgDuration || 0,
+            sebelumnya: banding.avgDuration,
+            catatan: s.avgDuration > 0 ? 'rata-rata per sesi' : 'sesi multi-halaman belum ada',
+          },
+          {
+            label: 'Pembaca kembali',
+            nilai: views > 0 ? `${s.returnRate || 0}%` : '—',
+            sekarang: s.returnRate || 0,
+            sebelumnya: banding.returnRate,
+            catatan: `${num(totals.returning || 0)} orang kembali`,
+          },
+          {
+            label: 'Hari aktif',
+            nilai: `${totals.activeDays || 0}/${hari}`,
+            catatan: 'hari yang ada kunjungan',
+          },
+        ]);
 
-        /* Grafik 30 hari — termasuk hari tanpa kunjungan, supaya bentuk
-           grafiknya jujur (bukan hanya hari yang ramai). */
-        if (daily.length) {
-          const max = Math.max(...daily.map((d) => d.views || 0), 1);
-          $('#chart').innerHTML = daily
-            .map(
-              (d) =>
-                `<div class="chart__bar" style="height:${Math.max(
-                  2,
-                  ((d.views || 0) / max) * 100
-                )}%" title="${d.date}: ${num(d.views)} kunjungan, ${num(d.visitors || 0)} pengunjung"></div>`
-            )
-            .join('');
-        } else {
-          $('#chart').innerHTML = `<p style="color:#8b8272;font-size:.86rem;margin:0">
-            Belum ada data kunjungan.</p>`;
-        }
+        /* ── Tren & kalender ── */
+        $('#chart-tren').innerHTML = daily.length
+          ? G.grafikTren(daily, { tinggi: 250 })
+          : `<p class="stkosong">Belum ada data kunjungan untuk digambar.</p>`;
 
-        const bars = (arr, el) => {
-          const items = arr || [];
-          const max = Math.max(...items.map((i) => i.value || 0), 1);
-          $(el).innerHTML = items.length
-            ? items
-                .map(
-                  (i) => `
-              <li>
-                <div class="bars__top"><span>${esc(i.label)}</span>
-                  <span class="bars__val">${num(i.value)}</span></div>
-                <div class="bars__track"><div class="bars__fill"
-                  style="width:${((i.value || 0) / max) * 100}%"></div></div>
-              </li>`
-                )
-                .join('')
-            : `<li style="color:#8b8272">Belum ada data.</li>`;
+        const kal = $('#chart-kalender');
+        if (kal) kal.innerHTML = daily.length ? G.kalenderPanas(daily) : `<p class="stkosong">Belum ada data.</p>`;
+        const kalBulan = $('#kal-bulan');
+        if (kalBulan) kalBulan.textContent = periode || '—';
+
+        /* ── Corong: kunjungan → sesi → pengunjung → kembali ──
+           Urutannya mengikuti alur nyata: satu kunjungan menghasilkan
+           satu sesi; sesi dipakai oleh sekian pengunjung unik; sebagian
+           dari mereka kembali lagi di lain waktu. */
+        $('#chart-corong').innerHTML = G.corong([
+          { label: 'Kunjungan halaman', nilai: views, ket: 'semua tampilan halaman' },
+          { label: 'Sesi', nilai: totals.sessions || 0, ket: 'kunjungan berkelompok per pembaca' },
+          { label: 'Pengunjung unik', nilai: totals.visitors || 0, ket: 'orang berbeda' },
+          { label: 'Pembaca kembali', nilai: totals.returning || 0, ket: 'datang lebih dari sekali' },
+        ]);
+
+        /* ── Sumber & perangkat (donat + legenda) ── */
+        const donatPanel = (el, data, sub, pusat) => {
+          const isi = Array.isArray(data) ? data.filter((d) => (d.value || 0) > 0) : [];
+          $(el).innerHTML = isi.length
+            ? `<div class="std__wrap">${G.donat(isi, {
+                pusat: num(pusat),
+                sub,
+                judul: sub,
+              })}<ul class="stl">${G.legenda(isi)}</ul></div>`
+            : `<p class="stkosong">Belum ada data ${sub.toLowerCase()}.</p>`;
         };
-        bars(s.sources, '#source-bars');
-        bars(s.devices, '#device-bars');
+        donatPanel('#chart-sumber', s.sources, 'Kunjungan', views);
+        donatPanel('#chart-perangkat', s.devices, 'Kunjungan', views);
 
-        /* Artikel terpopuler: slug dari statistik dicocokkan dengan daftar
-           artikel untuk mendapat judulnya. */
+        /* ── Jam ramai ── */
+        $('#chart-jam').innerHTML =
+          (s.hourly || []).length > 0
+            ? G.grafikJam(s.hourly)
+            : `<p class="stkosong">Belum ada jam kunjungan yang tercatat.</p>`;
+
+        /* ── Tayangan harian (batang dua seri) ── */
+        $('#chart-batang').innerHTML = daily.length
+          ? G.grafikBatang(daily, { tinggi: 190 })
+          : `<p class="stkosong">Belum ada data kunjungan.</p>`;
+
+        /* ── Artikel terpopuler ── */
         const petaJudul = new Map(state.articles.map((a) => [a.slug, a.title]));
         const top = (s.topArticles || []).filter((t) => (t.views || 0) > 0);
         $('#top-rows').innerHTML = top.length
-          ? top
-              .map(
-                (t, i) => `
-            <tr><td>${i + 1}</td>
-              <td><span class="tbl__title">${esc(petaJudul.get(t.slug) || t.slug)}</span></td>
-              <td>${num(t.views)}</td>
-              <td>${t.slug ? `<a href="/tulisan/${encodeURIComponent(t.slug)}" target="_blank" rel="noopener" class="tbl__link">Lihat</a>` : '—'}</td></tr>`
-              )
-              .join('')
-          : `<tr><td colspan="4" style="color:#8b8272;padding:1.2rem .7rem">
-              Belum ada data artikel terpopuler.</td></tr>`;
+          ? G.batangHorizontal(
+              top.slice(0, 8).map((t, i) => ({
+                label: petaJudul.get(t.slug) || t.slug,
+                sub: i === 0 ? 'paling dibaca' : undefined,
+                value: t.views,
+                href: t.slug ? `/tulisan/${encodeURIComponent(t.slug)}` : undefined,
+              }))
+            )
+          : `<p class="stkosong">Belum ada data artikel terpopuler.</p>`;
+
+        /* ── Halaman terpopuler ── */
+        const halaman = (s.topPages || []).filter((p) => (p.views || 0) > 0);
+        const namaHalaman = (jalur) => {
+          if (jalur === '/') return 'Beranda';
+          if (jalur.startsWith('/tulisan/')) return 'Artikel';
+          if (jalur.startsWith('/rubrik/')) return 'Halaman rubrik';
+          if (jalur === '/iklan') return 'Ruang iklan';
+          if (jalur === '/podcast') return 'Podcast';
+          if (jalur === '/arsip') return 'Arsip';
+          if (jalur === '/ruang-baca') return 'Ruang baca';
+          if (jalur === '/tentang') return 'Tentang';
+          return 'Halaman lain';
+        };
+        $('#top-pages').innerHTML = halaman.length
+          ? G.batangHorizontal(
+              halaman.map((p) => ({ label: p.path, sub: namaHalaman(p.path), value: p.views, href: p.path }))
+            )
+          : `<p class="stkosong">Belum ada data halaman.</p>`;
+
+        /* ── Laporan siap kirim ── */
+        const lap = G.laporanTeks({ ...s, tersedia });
+        $('#lapor-isi').textContent = lap;
       }
+
+      /* Salin laporan ke papan klip — untuk dikirim ke klien lewat
+         surel/WhatsApp tanpa perlu menyusun ulang angkanya. */
+      $('#lapor-salin')?.addEventListener('click', async () => {
+        const teks = $('#lapor-isi').textContent || '';
+        try {
+          await navigator.clipboard.writeText(teks);
+          toast('Laporan disalin. Tempel ke surel atau WhatsApp klien.');
+        } catch {
+          /* Peramban lama / konteks tanpa HTTPS: pilih teksnya agar bisa Ctrl+C. */
+          const pilih = document.createRange();
+          pilih.selectNodeContents($('#lapor-isi'));
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(pilih);
+          toast('Teks laporan sudah dipilih — tekan Ctrl+C untuk menyalin.', true);
+        }
+      });
+
+      $('#lapor-unduh')?.addEventListener('click', () => {
+        const teks = $('#lapor-isi').textContent || '';
+        const blob = new Blob([teks], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `laporan-swara-bestari-${new Date().toISOString().slice(0, 10)}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(a.href);
+        toast('Laporan diunduh sebagai berkas teks.');
+      });
+
+      /* Pilih rentang 7/30/90 hari lalu muat ulang angkanya dari Supabase. */
+      $$('.stv__tab').forEach((b) =>
+        b.addEventListener('click', async () => {
+          const hari = Number(b.dataset.hari) || 30;
+          $$('.stv__tab').forEach((x) => x.classList.toggle('is-on', x === b));
+          try {
+            const r = await fetch(`${API}?action=stats&days=${hari}`, { credentials: 'same-origin' });
+            const data = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(data.error || 'Gagal memuat statistik.');
+            state.stats = data.stats;
+            renderStats();
+            renderKpi();
+            renderSpark();
+            toast(`Statistik ${hari} hari dimuat.`);
+          } catch (e) {
+            toast(e.message, true);
+          }
+        })
+      );
+
+      $('#stats-refresh')?.addEventListener('click', async () => {
+        const hari = state.stats?.hari || 30;
+        try {
+          const r = await fetch(`${API}?action=stats&days=${hari}`, { credentials: 'same-origin' });
+          const data = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(data.error || 'Gagal memuat statistik.');
+          state.stats = data.stats;
+          renderStats();
+          renderKpi();
+          renderSpark();
+          toast('Statistik disegarkan.');
+        } catch (e) {
+          toast(e.message, true);
+        }
+      });
 
       /* ══ Pengaturan ══ */
       const SITE_FIELDS = [
