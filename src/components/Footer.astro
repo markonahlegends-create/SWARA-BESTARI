@@ -76,8 +76,20 @@ const year = new Date().getFullYear();
     </div>
   </div>
 
+  {/* Wordmark raksasa sebagai SVG. Dengan `viewBox`, teks selalu
+      diskalakan pas selebar layar — tidak mungkin huruf terakhir
+      terpotong seperti pada versi teks biasa, bahkan bila font
+      tampilan gagal dimuat dan peramban memakai font cadangan. */}
   <div class="foot__mark" aria-hidden="true">
-    <span>SWARA BESTARI</span>
+    <svg viewBox="0 0 1000 150" preserveAspectRatio="xMidYMid meet" focusable="false">
+      {/* `textLength` + `lengthAdjust` memaksa teks mengisi tepat 984 unit,
+          berapa pun lebar glif fontnya. Inilah yang membuat "SWARA BESTARI"
+          mustahil terpotong — juga saat font tampilan gagal dimuat dan
+          peramban memakai Times New Roman. */}
+      <text x="500" y="112" text-anchor="middle" textLength="984" lengthAdjust="spacingAndGlyphs"
+        >SWARA BESTARI</text
+      >
+    </svg>
   </div>
 </footer>
 
@@ -237,20 +249,24 @@ const year = new Date().getFullYear();
   /* ── giant wordmark ── */
   .foot__mark {
     border-top: 1px solid var(--line-dark);
-    overflow: hidden;
     padding-top: 1rem;
-    text-align: center;
+    overflow: hidden;
+    line-height: 0;
   }
-  .foot__mark span {
+  /* Rumus lama memakai `12.2vw`, yang membuat lebar teks ±111% viewport:
+     huruf terakhir terpangkas dan pembaca melihat "SWARA BESTAR".
+     Sekarang ukuran mengikuti kotak SVG sehingga nama selalu utuh. */
+  .foot__mark svg {
     display: block;
+    width: 100%;
+    height: auto;
+  }
+  .foot__mark text {
     font-family: var(--serif-display);
-    font-size: clamp(2.2rem, 12.2vw, 12rem);
-    line-height: 0.8;
-    letter-spacing: 0.06em;
-    color: transparent;
-    -webkit-text-stroke: 1px rgba(208, 175, 98, 0.22);
-    transform: translateY(16%);
-    white-space: nowrap;
+    font-size: 132px;
+    fill: transparent;
+    stroke: rgba(208, 175, 98, 0.22);
+    stroke-width: 0.9;
     user-select: none;
   }
 

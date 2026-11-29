@@ -104,6 +104,23 @@ cek('Cuplikan diambil dari teks polos', !!art?.excerpt && art.excerpt.length > 2
 cek('Cuplikan tanpa spasi sebelum tanda baca', !/\s[,.;:!?]/.test(art?.excerpt || ''), art?.excerpt?.slice(0, 60));
 cek('Cuplikan tanpa tag', !/<[a-z]/i.test(art?.excerpt || ''));
 
+/* ── Artikel lama yang disunting dari editor satu kolom ──
+   Editor hanya mengirim `bodyHtml`. `body` lama TIDAK boleh ikut terhapus,
+   karena PDF dan pencarian masih membacanya. */
+const lamaAwal = data.find((a) => a.slug === 'penyalin');
+const sunting = await kirim('save-article', {
+  originalSlug: 'penyalin', slug: 'penyalin', title: 'Penyalin', rubrik: 'seni',
+  date: '2026-11-29', reading: 10, author: 'Arip Senjaya', status: 'publish',
+  bodyHtml: '<p>Isi pengganti dari editor satu kolom.</p>',
+});
+const data3 = JSON.parse(fs.readFileSync(path.join(FOLDER, 'articles.json'), 'utf8'));
+const lamaAkhir = data3.find((a) => a.slug === 'penyalin');
+cek('Sunting artikel lama: server menerima', sunting.status === 200);
+cek('Sunting artikel lama: bodyHtml baru terpakai', /Isi pengganti/.test(lamaAkhir?.bodyHtml || ''));
+cek('Sunting artikel lama: body blok lama tidak hilang',
+  Array.isArray(lamaAkhir?.body) && lamaAkhir.body.length === lamaAwal.body.length,
+  `${lamaAkhir?.body?.length ?? 0} vs ${lamaAwal.body.length}`);
+
 /* ── Judul bagian langsung terbitan harus bisa dilompati daftar isi ──
    `bersihkanHtml` dipanggil dua kali (di API dan di ArticleBody), jadi `id`
    hasil pemasangan di [slug].astro tidak boleh ikut terbuang. */
