@@ -1,161 +1,261 @@
 ---
-const episodes = [
-  { no: 'E.41', title: 'Merawat Arsip, Merawat Masa Depan', guest: 'bersama Rangga Prasetya', dur: '48 mnt' },
-  { no: 'E.40', title: 'Bahasa yang Tinggal Satu Penutur', guest: 'bersama Iwan Setiawan', dur: '52 mnt' },
-  { no: 'E.39', title: 'Apa yang Kita Bicarakan Ketika Membicarakan Candi', guest: 'bersama Dr. Hendra Wicaksono', dur: '61 mnt' },
-];
----
-<section class="pc" aria-labelledby="pc-title">
-  <div class="pc__head">
-    <div>
-      <span class="eyebrow">Swara Bestari — Dengar</span>
-      <h2 class="pc__title" id="pc-title">Suara dari <em>Balik Halaman</em></h2>
-    </div>
-    <span class="pc__badge">Podcast</span>
-  </div>
+// "Suara dari Balik Halaman" — sekarang berformat video.
+//
+// Setiap butir hanya berisi tautan YouTube. Thumbnail diambil langsung dari
+// YouTube (tanpa API key), dan video baru benar-benar dimuat saat pengunjung
+// menekan tombol putar — jadi tidak ada skrip pihak ketiga yang berjalan dan
+// tidak memperlambat halaman. Daftar kosong = bagian ini tidak dirender.
+import data from '../data/content/podcast.json';
+import { youtubeId } from '../data/youtube.js';
 
-  <div class="pc__player" aria-hidden="true">
-    <div class="pc__wave">
-      {Array.from({ length: 42 }).map((_, i) => (
-        <span style={`--h:${18 + Math.abs(Math.sin(i * 0.85)) * 62}%; --i:${i}`}></span>
+const p = data as any;
+// `videos` bisa berupa larik [url, judul] atau objek {url, title}; terima
+// keduanya supaya data lama tidak perlu diubah.
+const daftar = (Array.isArray(p?.videos) ? p.videos : [])
+  .map((v: any) => {
+    const url = typeof v === 'string' ? v : v?.url;
+    const id = youtubeId(url);
+    return {
+      url,
+      id,
+      title: (typeof v === 'object' ? v?.title : '') || '',
+      desc: (typeof v === 'object' ? v?.desc : '') || '',
+    };
+  })
+  .filter((v: any) => v.id);
+
+const tampil = p?.enabled !== false && daftar.length > 0;
+---
+
+{tampil && (
+  <section class="pv" aria-labelledby="pv-title">
+    <div class="pv__head">
+      <div>
+        {p.eyebrow && <span class="eyebrow">{p.eyebrow}</span>}
+        <h2 class="pv__title" id="pv-title">
+          {p.headingLead}{p.headingEm && <> <em>{p.headingEm}</em></>}
+        </h2>
+      </div>
+      <a class="pv__more" href="/podcast">Semua video <span>→</span></a>
+    </div>
+
+    {p.intro && <p class="pv__intro">{p.intro}</p>}
+
+    <div class="pv__grid">
+      {daftar.map((v, i) => (
+        <article class="pv__item">
+          <button
+            class="pv__thumb"
+            type="button"
+            data-yt={v.id}
+            data-yt-title={v.title || 'Video'}
+            aria-label={`Putar video: ${v.title || 'video'}`}
+          >
+            <img
+              src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`}
+              alt={v.title ? `Thumbnail: ${v.title}` : 'Thumbnail video'}
+              loading={i === 0 ? 'eager' : 'lazy'}
+              referrerpolicy="no-referrer"
+            />
+            <span class="pv__play" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+            </span>
+          </button>
+          <div class="pv__meta">
+            {v.title && <h3 class="pv__vtitle">{v.title}</h3>}
+            {v.desc && <p class="pv__vdesc">{v.desc}</p>}
+          </div>
+        </article>
       ))}
     </div>
-    <button class="pc__play" type="button" aria-label="Putar episode terbaru">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-    </button>
-  </div>
+  </section>
+)}
 
-  <ol class="pc__list">
-    {episodes.map((e, i) => (
-      <li>
-        <a href="/podcast" class="pc__ep">
-          <span class="pc__no">{e.no}</span>
-          <span class="pc__epbody">
-            <span class="pc__eptitle">{e.title}</span>
-            <span class="pc__epguest">{e.guest}</span>
-          </span>
-          <span class="pc__dur">{e.dur}</span>
-        </a>
-      </li>
-    ))}
-  </ol>
-</section>
+{/* Pemutar: baru dimuat setelah ditekan, supaya halaman tetap ringan. */}
+<div class="pvm" id="yt-modal" hidden>
+  <div class="pvm__scrim" data-yt-close></div>
+  <div class="pvm__box" role="dialog" aria-modal="true" aria-label="Pemutar video">
+    <button class="pvm__x" type="button" data-yt-close aria-label="Tutup">✕</button>
+    <div class="pvm__frame" id="yt-frame"></div>
+  </div>
+</div>
+
+<script>
+  // Sematan dibuat hanya saat diklik. Setelah ditutup, iframe dibuang lagi
+  // agar videonya benar-benar berhenti (bukan hanya disembunyikan).
+  const modal = document.getElementById('yt-modal');
+  const frame = document.getElementById('yt-frame');
+
+  const tutup = () => {
+    if (!modal) return;
+    modal.hidden = true;
+    document.body.style.overflow = '';
+    if (frame) frame.innerHTML = '';
+  };
+
+  const buka = (id: string) => {
+    if (!modal || !frame) return;
+    const src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
+    frame.innerHTML = `<iframe src="${src}" title="Video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+  };
+
+  document.addEventListener('click', (e) => {
+    const tombol = (e.target as HTMLElement)?.closest?.('[data-yt]');
+    if (tombol) {
+      buka((tombol as HTMLElement).dataset.yt || '');
+      return;
+    }
+    if ((e.target as HTMLElement)?.closest?.('[data-yt-close]')) tutup();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal && !modal.hidden) tutup();
+  });
+</script>
 
 <style>
-  .pc {
-    border: 1px solid var(--line);
-    background: var(--paper-2);
-    padding: clamp(1.6rem, 3.2vw, 2.4rem);
-    display: flex;
-    flex-direction: column;
+  .pv {
+    padding-block: clamp(3rem, 6vw, 5rem);
+    border-bottom: 1px solid var(--line);
   }
-  .pc__head {
+  .pv__head {
     display: flex;
-    align-items: flex-start;
+    align-items: flex-end;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 1.5rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--line);
   }
-  .pc__title {
+  .pv__title {
     font-family: var(--serif-display);
-    font-size: clamp(1.6rem, 2.8vw, 2.1rem);
+    font-size: clamp(1.8rem, 3.4vw, 2.7rem);
     font-weight: 400;
-    line-height: 1.05;
-    margin-top: 0.55rem;
-    letter-spacing: -0.015em;
+    line-height: 1.06;
+    letter-spacing: -0.022em;
+    margin-top: 0.8rem;
   }
-  .pc__title em { color: var(--gold-700); }
-  .pc__badge {
-    font-family: var(--sans);
-    font-size: 0.52rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--gold-700);
-    border: 1px solid var(--gold);
-    border-radius: 999px;
-    padding: 0.4em 0.85em;
-    white-space: nowrap;
-  }
-  .pc__player {
-    display: flex;
-    align-items: center;
-    gap: 1.1rem;
-    margin-block: clamp(1.25rem, 2.5vw, 1.85rem);
-    padding: 1rem 1.15rem;
-    background: var(--ink);
-    color: var(--gold-200);
-  }
-  .pc__wave {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    height: 44px;
-  }
-  .pc__wave span {
-    flex: 1;
-    height: var(--h);
-    background: linear-gradient(to top, rgba(208, 175, 98, 0.28), var(--gold-200));
-    transform-origin: center;
-    animation: wave 1.6s ease-in-out infinite alternate;
-    animation-delay: calc(var(--i) * -0.055s);
-    opacity: 0.85;
-  }
-  @keyframes wave {
-    from { transform: scaleY(0.42); opacity: 0.55; }
-    to { transform: scaleY(1); opacity: 1; }
-  }
-  .pc__play {
+  .pv__title em { color: var(--gold-700); }
+  .pv__more {
     flex: none;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    border: 1px solid var(--gold);
-    background: transparent;
-    color: var(--gold-200);
+    font-family: var(--sans);
+    font-size: 0.6rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink);
+    border-bottom: 1px solid var(--ink);
+    padding-bottom: 0.25rem;
+  }
+  .pv__more:hover { color: var(--gold-700); border-color: var(--gold-700); }
+  .pv__more span { display: inline-block; transition: transform 0.4s var(--ease-out); }
+  .pv__more:hover span { transform: translateX(4px); }
+  .pv__intro {
+    margin-block: 1.5rem 2rem;
+    max-width: 62ch;
+    font-size: 0.96rem;
+    line-height: 1.75;
+    color: var(--ink-soft);
+  }
+  .pv__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: 1.75rem 1.5rem;
+    margin-top: 2rem;
+  }
+  .pv__item { display: flex; flex-direction: column; gap: 0.85rem; }
+  .pv__thumb {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 1px solid var(--line);
+    background: var(--ink-2);
+    overflow: hidden;
+    padding: 0;
+    cursor: pointer;
+  }
+  .pv__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.8s var(--ease-out), opacity 0.4s;
+  }
+  .pv__thumb:hover img { transform: scale(1.04); opacity: 0.86; }
+  .pv__play {
+    position: absolute;
+    inset: 0;
     display: grid;
     place-items: center;
-    cursor: pointer;
-    transition: background 0.35s, color 0.35s;
   }
-  .pc__play svg { width: 16px; height: 16px; margin-left: 2px; }
-  .pc__play:hover { background: var(--gold-200); color: var(--ink); }
-
-  .pc__list { list-style: none; padding: 0; margin-top: auto; }
-  .pc__ep {
-    display: flex;
-    align-items: baseline;
-    gap: 1rem;
-    padding-block: 0.85rem;
-    border-top: 1px solid var(--line);
-    transition: color 0.3s;
+  .pv__play svg {
+    width: 54px;
+    height: 54px;
+    padding: 14px;
+    border-radius: 50%;
+    background: rgba(20, 18, 15, 0.62);
+    color: var(--gold-300);
+    border: 1px solid rgba(208, 175, 98, 0.6);
+    transition: transform 0.35s var(--ease-out), background 0.35s;
   }
-  .pc__no {
-    font-family: var(--sans);
-    font-size: 0.52rem;
-    letter-spacing: 0.16em;
-    color: var(--gold-700);
-    flex: none;
-    width: 2.6rem;
+  .pv__thumb:hover .pv__play svg {
+    transform: scale(1.08);
+    background: rgba(20, 18, 15, 0.85);
   }
-  .pc__epbody { display: flex; flex-direction: column; gap: 0.1rem; flex: 1; }
-  .pc__eptitle {
+  .pv__vtitle {
     font-family: var(--serif-display);
-    font-size: 1rem;
-    line-height: 1.2;
-    transition: color 0.3s;
+    font-size: 1.06rem;
+    font-weight: 500;
+    line-height: 1.3;
   }
-  .pc__ep:hover .pc__eptitle { color: var(--gold-700); }
-  .pc__epguest {
-    font-family: var(--sans);
-    font-size: 0.56rem;
-    letter-spacing: 0.1em;
+  .pv__vdesc {
+    margin-top: 0.3rem;
+    font-size: 0.86rem;
+    line-height: 1.6;
     color: var(--muted-2);
   }
-  .pc__dur {
-    font-family: var(--sans);
-    font-size: 0.53rem;
-    letter-spacing: 0.1em;
-    color: var(--muted-2);
-    flex: none;
+
+  /* ── pemutar ── */
+  .pvm {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: grid;
+    place-items: center;
+    padding: 1.25rem;
   }
+  .pvm[hidden] { display: none; }
+  .pvm__scrim { position: absolute; inset: 0; background: rgba(12, 11, 9, 0.86); }
+  .pvm__box {
+    position: relative;
+    width: min(1000px, 100%);
+    z-index: 1;
+  }
+  .pvm__frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    border: 1px solid rgba(208, 175, 98, 0.35);
+  }
+  .pvm__frame iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .pvm__x {
+    position: absolute;
+    top: -2.4rem;
+    right: 0;
+    background: none;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    color: #fff;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 0.8rem;
+  }
+  .pvm__x:hover { border-color: var(--gold-300); color: var(--gold-300); }
 </style>

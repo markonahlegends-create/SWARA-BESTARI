@@ -1,32 +1,42 @@
 ---
+// Halaman video podcast.
+//
+// Isinya sepenuhnya dari podcast.json. Halaman ini sengaja dibuat kosong
+// lebih dulu — tidak ada episode contoh yang tertinggal — dan akan terisi
+// begitu admin menempelkan tautan YouTube lewat dashboard.
 import Base from '../layouts/Base.astro';
 import AdSlot from '../components/AdSlot.astro';
+import data from '../data/content/podcast.json';
+import { youtubeId } from '../data/youtube.js';
 
-const episodes = [
-  { no: 41, title: 'Merawat Arsip, Merawat Masa Depan', guest: 'Rangga Prasetya', dur: '48:12', date: '20 Nov 2026', desc: 'Mengapa arsip yang tidak dibaca adalah gudang, bukan warisan. Percakapan tentang kerja dokumentasi yang jarang dirayakan.' },
-  { no: 40, title: 'Bahasa yang Tinggal Satu Penutur', guest: 'Iwan Setiawan', dur: '52:04', date: '6 Nov 2026', desc: 'Enam belas kata untuk hujan, dan apa yang terjadi ketika semua itu hanya tersimpan dalam satu ingatan.' },
-  { no: 39, title: 'Apa yang Kita Bicarakan Ketika Membicarakan Candi', guest: 'Dr. Hendra Wicaksono', dur: '61:30', date: '23 Okt 2026', desc: 'Arkeologi bukan tentang masa lalu, tetapi tentang siapa yang berhak menentukan apa yang layak diingat.' },
-  { no: 38, title: 'Pasar sebagai Monumen', guest: 'Mutia Rahmawati', dur: '44:55', date: '9 Okt 2026', desc: 'Dari kios tiga kali empat meter di Semarang: tentang pintu tua yang dinaikkan lewat tangga darurat.' },
-  { no: 37, title: 'Membaca Ulang Kurasi', guest: 'Anindita Kusuma', dur: '57:18', date: '25 Sep 2026', desc: 'Siapa yang memilih, siapa yang dipilih, dan mengapa "kualitas" bukan kategori netral.' },
-  { no: 36, title: 'Kesepian di Kota yang Tidak Pernah Tidur', guest: 'Fajar Ramadhan', dur: '49:41', date: '11 Sep 2026', desc: 'Kesepian sebagai masalah arsitektur sosial, bukan kegagalan pribadi.' },
-];
+const p = data as any;
+
+const videos = (Array.isArray(p?.videos) ? p.videos : [])
+  .map((v: any) => {
+    const url = typeof v === 'string' ? v : v?.url;
+    const id = youtubeId(url);
+    return {
+      url,
+      id,
+      title: (typeof v === 'object' ? v?.title : '') || '',
+      desc: (typeof v === 'object' ? v?.desc : '') || '',
+      date: (typeof v === 'object' ? v?.date : '') || '',
+      guest: (typeof v === 'object' ? v?.guest : '') || '',
+    };
+  })
+  .filter((v: any) => v.id);
+
+const adaVideo = videos.length > 0;
 ---
-<Base title="Suara dari Balik Halaman" description="Podcast Swara Bestari — percakapan panjang dengan penulis, peneliti, dan seniman." image="/og/podcast.jpg">
+
+<Base title="Suara dari Balik Halaman" description="Video percakapan Swara Bestari dengan penulis, peneliti, dan seniman." image="/og/podcast.jpg">
   <header class="ph">
     <div class="wrap">
-      <span class="eyebrow eyebrow--light">Podcast</span>
-      <h1 class="ph__title">Suara dari<br /><em>Balik Halaman</em></h1>
-      <p class="ph__desc">
-        Percakapan panjang—tanpa potongan dramatis—dengan mereka yang menulis,
-        meneliti, dan merawat kebudayaan. Baru setiap dua minggu.
-      </p>
-      <div class="ph__stats">
-        <span><strong>41</strong> episode</span>
-        <span class="ph__dot"></span>
-        <span><strong>340 rb</strong> pendengar</span>
-        <span class="ph__dot"></span>
-        <span><strong>Spotify · Apple · YouTube</strong></span>
-      </div>
+      <span class="eyebrow eyebrow--light">{p.eyebrow || 'Swara Bestari — Tonton'}</span>
+      <h1 class="ph__title">
+        {p.headingLead || 'Suara dari'}<br /><em>{p.headingEm || 'Balik Halaman'}</em>
+      </h1>
+      {p.intro && <p class="ph__desc">{p.intro}</p>}
     </div>
   </header>
 
@@ -34,39 +44,56 @@ const episodes = [
     <div class="wrap pgrid">
       <div class="plist">
         <div class="plist__head">
-          <span class="eyebrow">Episode Terbaru</span>
-          <span class="plist__sort">Terbaru → Terlama</span>
+          <span class="eyebrow">Video</span>
+          {adaVideo && <span class="plist__count">{videos.length} video</span>}
         </div>
-        {episodes.map((e, i) => (
-          <article class="pep" data-reveal>
-            <div class="pep__no">E.{e.no}</div>
-            <div class="pep__body">
-              <div class="pep__meta">{e.date} · {e.dur}</div>
-              <h2 class="pep__title">{e.title}</h2>
-              <p class="pep__desc">{e.desc}</p>
-              <div class="pep__foot">
-                <span class="pep__guest">bersama {e.guest}</span>
-                <div class="pep__actions">
-                  <button class="pep__play" type="button" aria-label={`Putar episode ${e.no}`}>
-                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-                  </button>
-                  <a href="#transkrip" class="pep__link">Transkrip</a>
+
+        {adaVideo ? (
+          <div class="vgrid">
+            {videos.map((v, i) => (
+              <article class="vcard" data-reveal>
+                <button
+                  class="vcard__thumb"
+                  type="button"
+                  data-yt={v.id}
+                  aria-label={`Putar video: ${v.title || 'video'}`}
+                >
+                  <img
+                    src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`}
+                    alt={v.title ? `Thumbnail: ${v.title}` : 'Thumbnail video'}
+                    loading={i === 0 ? 'eager' : 'lazy'}
+                    referrerpolicy="no-referrer"
+                  />
+                  <span class="vcard__play" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                  </span>
+                </button>
+                <div class="vcard__body">
+                  {v.title && <h2 class="vcard__title">{v.title}</h2>}
+                  {(v.date || v.guest) && (
+                    <p class="vcard__meta">
+                      {v.date}{v.date && v.guest ? ' · ' : ''}{v.guest ? `bersama ${v.guest}` : ''}
+                    </p>
+                  )}
+                  {v.desc && <p class="vcard__desc">{v.desc}</p>}
                 </div>
-              </div>
-            </div>
-          </article>
-        ))}
+              </article>
+            ))}
+          </div>
+        ) : (
+          /* Belum ada isi: katakan terus terang, jangan tampilkan episode palsu. */
+          <div class="pempty">
+            <span class="eyebrow">Belum ada video</span>
+            <h2 class="pempty__title">Halaman ini sedang disiapkan.</h2>
+            <p>
+              Video baru akan tayang di sini. Sementara itu, Anda bisa membaca
+              <a href="/arsip">arsip tulisan kami</a>.
+            </p>
+          </div>
+        )}
       </div>
+
       <aside class="prail">
-        <div class="psub">
-          <span class="eyebrow eyebrow--light">Dengarkan di</span>
-          <ul>
-            <li><a href="#spotify">Spotify <span>↗</span></a></li>
-            <li><a href="#apple">Apple Podcasts <span>↗</span></a></li>
-            <li><a href="#youtube">YouTube <span>↗</span></a></li>
-            <li><a href="#rss">RSS Feed <span>↗</span></a></li>
-          </ul>
-        </div>
         <AdSlot format="square" />
         <div class="pnote">
           <span class="pnote__eyebrow">Ingin jadi narasumber?</span>
@@ -79,8 +106,52 @@ const episodes = [
   </section>
 </Base>
 
+<div class="pvm" id="yt-modal" hidden>
+  <div class="pvm__scrim" data-yt-close></div>
+  <div class="pvm__box" role="dialog" aria-modal="true" aria-label="Pemutar video">
+    <button class="pvm__x" type="button" data-yt-close aria-label="Tutup">✕</button>
+    <div class="pvm__frame" id="yt-frame"></div>
+  </div>
+</div>
+
+<script>
+  const modal = document.getElementById('yt-modal');
+  const frame = document.getElementById('yt-frame');
+
+  const tutup = () => {
+    if (!modal) return;
+    modal.hidden = true;
+    document.body.style.overflow = '';
+    if (frame) frame.innerHTML = '';
+  };
+
+  document.addEventListener('click', (e) => {
+    const tombol = (e.target as HTMLElement)?.closest?.('[data-yt]');
+    if (tombol) {
+      const id = (tombol as HTMLElement).dataset.yt || '';
+      if (frame && modal) {
+        frame.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0" title="Video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+        modal.hidden = false;
+        document.body.style.overflow = 'hidden';
+      }
+      return;
+    }
+    if ((e.target as HTMLElement)?.closest?.('[data-yt-close]')) tutup();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal && !modal.hidden) tutup();
+  });
+</script>
+
 <style>
-  .ph { background: var(--ink); color: var(--paper); padding-block: clamp(2.75rem, 6vw, 5rem); position: relative; overflow: hidden; }
+  .ph {
+    background: var(--ink);
+    color: var(--paper);
+    padding-block: clamp(2.75rem, 6vw, 5rem);
+    position: relative;
+    overflow: hidden;
+  }
   .ph::before {
     content: '';
     position: absolute;
@@ -99,74 +170,145 @@ const episodes = [
   }
   .ph__title em { color: var(--gold-200); }
   .ph__desc { color: rgba(244, 239, 228, 0.6); max-width: 54ch; line-height: 1.7; }
-  .ph__stats {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1rem;
-    margin-top: 2rem;
-    font-family: var(--sans);
-    font-size: 0.62rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: rgba(244, 239, 228, 0.5);
-  }
-  .ph__stats strong { color: var(--gold-200); font-weight: 500; }
-  .ph__dot { width: 3px; height: 3px; border-radius: 50%; background: var(--gold-600); }
 
-  .pgrid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: clamp(2rem, 4vw, 3.5rem); align-items: start; }
+  .pgrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: clamp(2rem, 4vw, 3.5rem);
+    align-items: start;
+  }
   .plist__head {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    border-bottom: 1px solid var(--ink);
-    padding-bottom: 0.7rem;
-    margin-bottom: 0.5rem;
-  }
-  .plist__sort { font-family: var(--sans); font-size: 0.56rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-2); }
-  .pep {
-    display: grid;
-    grid-template-columns: 60px 1fr;
-    gap: 1.25rem;
-    padding-block: clamp(1.35rem, 2.5vw, 2rem);
+    gap: 1rem;
+    padding-bottom: 0.9rem;
     border-bottom: 1px solid var(--line);
+    margin-bottom: 1.75rem;
   }
-  .pep__no { font-family: var(--serif-display); font-style: italic; font-size: 1.05rem; color: var(--gold-700); padding-top: 0.2rem; }
-  .pep__meta { font-family: var(--sans); font-size: 0.54rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted-2); }
-  .pep__title { font-family: var(--serif-display); font-size: clamp(1.35rem, 2.2vw, 1.85rem); font-weight: 500; line-height: 1.1; letter-spacing: -0.015em; margin-block: 0.4rem 0.5rem; }
-  .pep__desc { font-size: 0.92rem; line-height: 1.65; color: var(--muted); max-width: 60ch; }
-  .pep__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 1rem; }
-  .pep__guest { font-family: var(--sans); font-size: 0.58rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold-700); }
-  .pep__actions { display: flex; align-items: center; gap: 1rem; }
-  .pep__play {
-    width: 38px; height: 38px; border-radius: 50%;
-    border: 1px solid var(--gold); background: transparent; color: var(--gold-700);
-    display: grid; place-items: center; cursor: pointer;
-    transition: background 0.35s, color 0.35s;
+  .plist__count {
+    font-family: var(--sans);
+    font-size: 0.6rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted-2);
   }
-  .pep__play svg { width: 13px; height: 13px; margin-left: 2px; }
-  .pep__play:hover { background: var(--gold-600); color: var(--ivory); }
-  .pep__link { font-family: var(--sans); font-size: 0.56rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 1px; }
-  .pep__link:hover { color: var(--ink); border-color: var(--ink); }
+  .vgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 2rem 1.5rem;
+  }
+  .vcard { display: flex; flex-direction: column; gap: 0.85rem; }
+  .vcard__thumb {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 1px solid var(--line);
+    background: var(--ink-2);
+    overflow: hidden;
+    padding: 0;
+    cursor: pointer;
+  }
+  .vcard__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.8s var(--ease-out), opacity 0.4s;
+  }
+  .vcard__thumb:hover img { transform: scale(1.04); opacity: 0.86; }
+  .vcard__play { position: absolute; inset: 0; display: grid; place-items: center; }
+  .vcard__play svg {
+    width: 54px;
+    height: 54px;
+    padding: 14px;
+    border-radius: 50%;
+    background: rgba(20, 18, 15, 0.62);
+    color: var(--gold-300);
+    border: 1px solid rgba(208, 175, 98, 0.6);
+    transition: transform 0.35s var(--ease-out), background 0.35s;
+  }
+  .vcard__thumb:hover .vcard__play svg {
+    transform: scale(1.08);
+    background: rgba(20, 18, 15, 0.85);
+  }
+  .vcard__title {
+    font-family: var(--serif-display);
+    font-size: 1.15rem;
+    font-weight: 500;
+    line-height: 1.25;
+  }
+  .vcard__meta {
+    margin-top: 0.35rem;
+    font-family: var(--sans);
+    font-size: 0.58rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold-700);
+  }
+  .vcard__desc {
+    margin-top: 0.5rem;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: var(--ink-soft);
+  }
 
-  .prail { display: flex; flex-direction: column; gap: 1.75rem; position: sticky; top: 6.5rem; }
-  .psub { background: var(--ink); color: var(--paper); padding: 1.5rem; }
-  .psub ul { list-style: none; padding: 0; margin-top: 1rem; display: flex; flex-direction: column; }
-  .psub li { border-top: 1px solid var(--line-dark); }
-  .psub a {
-    display: flex; justify-content: space-between; align-items: center;
-    padding-block: 0.8rem;
-    font-family: var(--serif-display); font-size: 1.05rem;
-    transition: color 0.3s;
+  .pempty {
+    border: 1px dashed var(--line);
+    background: var(--paper-2, #fbf8f1);
+    padding: clamp(2rem, 5vw, 3.5rem);
+    text-align: center;
   }
-  .psub a:hover { color: var(--gold-200); }
-  .psub a span { color: var(--gold-200); font-size: 0.8rem; }
-  .pnote { border: 1px solid var(--line); padding: 1.4rem; background: var(--paper-2); }
-  .pnote__eyebrow { font-family: var(--sans); font-size: 0.54rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-700); }
-  .pnote p { font-size: 0.88rem; line-height: 1.6; color: var(--muted); margin-block: 0.6rem; }
-  .pnote a { font-family: var(--sans); font-size: 0.62rem; letter-spacing: 0.1em; color: var(--ink); border-bottom: 1px solid var(--ink); }
-  @media (max-width: 960px) {
+  .pempty__title {
+    font-family: var(--serif-display);
+    font-size: clamp(1.5rem, 3vw, 2.1rem);
+    font-weight: 400;
+    margin-block: 0.8rem 0.6rem;
+  }
+  .pempty p { color: var(--ink-soft); font-size: 0.95rem; }
+  .pempty a { border-bottom: 1px solid var(--gold-700); color: var(--gold-700); }
+
+  .prail { display: grid; gap: 1.5rem; }
+  .pnote {
+    border: 1px solid var(--line);
+    padding: 1.5rem;
+    background: var(--paper-2, #fbf8f1);
+  }
+  .pnote__eyebrow {
+    display: block;
+    font-family: var(--sans);
+    font-size: 0.56rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold-700);
+    margin-bottom: 0.7rem;
+  }
+  .pnote p { font-size: 0.9rem; line-height: 1.65; color: var(--ink-soft); margin-bottom: 0.8rem; }
+  .pnote a { font-size: 0.85rem; border-bottom: 1px solid var(--gold-700); color: var(--gold-700); }
+
+  /* ── pemutar ── */
+  .pvm { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 1.25rem; }
+  .pvm[hidden] { display: none; }
+  .pvm__scrim { position: absolute; inset: 0; background: rgba(12, 11, 9, 0.86); }
+  .pvm__box { position: relative; width: min(1000px, 100%); z-index: 1; }
+  .pvm__frame { position: relative; aspect-ratio: 16 / 9; background: #000; border: 1px solid rgba(208, 175, 98, 0.35); }
+  .pvm__frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .pvm__x {
+    position: absolute;
+    top: -2.4rem;
+    right: 0;
+    background: none;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    color: #fff;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 0.8rem;
+  }
+  .pvm__x:hover { border-color: var(--gold-300); color: var(--gold-300); }
+
+  @media (max-width: 900px) {
     .pgrid { grid-template-columns: 1fr; }
-    .prail { position: static; }
   }
 </style>

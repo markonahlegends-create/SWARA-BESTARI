@@ -1,47 +1,67 @@
 ---
 // Surat dari pemimpin redaksi — tanda tangan manusia di balik mesin.
-// Dimensi intrinsik gambar: mencegah layout shift saat gambar dimuat.
-const IMG_SIZES: Record<string, [number, number]> = {'art-gallery.jpg':[1400,939],'cover-current.jpg':[900,1117],'diskursus-forum.jpg':[1400,939],'esai-library.jpg':[1000,1241],'hero-kronik.jpg':[1800,1005],'humaniora-hands.jpg':[1400,939],'jejak-archive.jpg':[1400,939],'khazanah-temple.jpg':[1600,1073],'poet-portrait.jpg':[900,1117],'seni-brush.jpg':[1400,939]};
-const imgW = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[0];
-const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1];
----
-<section class="en">
-  <div class="wrap en__inner">
-    <div class="en__portrait" aria-hidden="true">
-      <div class="en__frame">
-        <img src="/img/poet-portrait.jpg" alt="" loading="lazy" /
-            width={imgW('/img/poet-portrait.jpg')}
-            height={imgH('/img/poet-portrait.jpg')}
-          />
-      </div>
-      <span class="en__caption">Saraswati Dewi<br /><em>Pemimpin Redaksi</em></span>
-    </div>
+//
+// Seluruh isinya berasal dari settings.json (`editorNote`), sehingga bisa
+// diubah dari dashboard tanpa menyentuh kode. Potret pemimpin redaksi
+// bersifat opsional: bila `photo` kosong, kolom potret tidak dirender sama
+// sekali — begitulah foto dan keterangannya dihapus.
+import settingsData from '../data/content/settings.json';
+import { imageSize } from '../data/articles.js';
 
-    <div class="en__body">
-      <div class="en__head">
-        <span class="eyebrow">Surat dari Redaksi</span>
-        <span class="en__no">Edisi No. 84</span>
+const en = (settingsData as any).editorNote;
+
+// Bila datanya tidak ada atau sengaja dimatikan dari dashboard, `adaIsi`
+// bernilai false dan komponen ini tidak merender apa pun.
+const paragraf: string[] = Array.isArray(en?.paragraphs)
+  ? en.paragraphs.filter((t: string) => String(t || '').trim())
+  : [];
+const punyaFoto = Boolean(en?.photo);
+const adaIsi =
+  Boolean(en) && en.enabled !== false && (en.titleLead || en.titleEm || paragraf.length > 0);
+const ukuranFoto = en?.photo ? imageSize(en.photo) : { width: undefined, height: undefined };
+---
+
+{adaIsi && (
+  <section class="en">
+    <div class="wrap en__inner" class:list={[{ 'en__inner--solo': !punyaFoto }]}>
+      {/* Potret hanya muncul bila dashboard mengisi gambar. */}
+      {punyaFoto && (
+        <div class="en__portrait">
+          <div class="en__frame">
+            <img
+              src={en.photo}
+              alt={en.photoName ? `Potret ${en.photoName}` : ''}
+              loading="lazy"
+              width={ukuranFoto.width}
+              height={ukuranFoto.height}
+            />
+          </div>
+          {(en.photoName || en.photoRole) && (
+            <span class="en__caption">
+              {en.photoName}
+              {en.photoRole && <><br /><em>{en.photoRole}</em></>}
+            </span>
+          )}
+        </div>
+      )}
+
+      <div class="en__body">
+        <div class="en__head">
+          {en.eyebrow && <span class="eyebrow">{en.eyebrow}</span>}
+          {en.edition && <span class="en__no">{en.edition}</span>}
+        </div>
+        <h2 class="en__title">
+          {en.titleLead}{en.titleEm && <> <em>{en.titleEm}</em></>}{en.titleTail ? ` ${en.titleTail}` : ''}
+        </h2>
+        {paragraf.map((t) => <p>{t}</p>)}
+        {en.signature && <p class="en__sign">{en.signature}</p>}
+        {en.linkText && en.linkHref && (
+          <a href={en.linkHref} class="en__more">{en.linkText} <span>→</span></a>
+        )}
       </div>
-      <h2 class="en__title">
-        Tentang hal-hal yang<br />
-        <em>bertahan</em> meski tak diminta.
-      </h2>
-      <p>
-        Edisi ini disusun di antara dua kepulangan: seorang pencatat arsip yang
-        menemukan kembali rel kereta yang tak lagi dilayani, dan seorang penenun
-        yang menyimpan motif terakhir di ujung jarinya.
-      </p>
-      <p>
-        Kami tidak sedang meromantisasi kepunahan. Kami hanya menolak menyebutnya
-        selesai. Selama masih ada yang menulis, memotret, menenun, atau sekadar
-        mengingat—selama itu pula ada yang bisa diperiksa ulang, dibantah, dan
-        diturunkan ke generasi berikutnya.
-      </p>
-      <p class="en__sign">— Saraswati</p>
-      <a href="/tentang" class="en__more">Baca surat lengkap <span>→</span></a>
     </div>
-  </div>
-</section>
+  </section>
+)}
 
 <style>
   .en {
@@ -57,6 +77,9 @@ const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1]
     gap: clamp(2rem, 5vw, 5rem);
     align-items: center;
   }
+  /* Tanpa potret, teks mengambil seluruh lebar dan tetap terbaca nyaman. */
+  .en__inner--solo { grid-template-columns: minmax(0, 1fr); }
+  .en__inner--solo .en__body { max-width: 78ch; }
   .en__portrait { display: flex; flex-direction: column; gap: 1rem; }
   .en__frame {
     position: relative;

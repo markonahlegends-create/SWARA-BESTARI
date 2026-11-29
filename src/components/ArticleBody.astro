@@ -1,0 +1,128 @@
+---
+// ─────────────────────────────────────────────────────────────
+//  Merender isi artikel dari blok.
+//
+//  Satu tempat untuk semua tipe blok, dipakai halaman artikel. Sebelumnya
+//  halaman hanya mengenal p / h2 / quote, sehingga blok baru dari editor
+//  (daftar, gambar, subjudul kecil, video, tombol) akan hilang diam-diam.
+//
+//  Teks berformat (**tebal**, *miring*, [tautan](/x)) diubah lewat
+//  keHtml() yang sudah meng-escape seluruh teks lebih dulu.
+// ─────────────────────────────────────────────────────────────
+import { keHtml, alamatAman, butirDaftar } from '../data/richtext.js';
+import { youtubeId } from '../data/youtube.js';
+import { imageSize } from '../data/articles.js';
+
+interface Blok {
+  type: string;
+  text?: string;
+  by?: string;
+  src?: string;
+  caption?: string;
+  alt?: string;
+  /** Varian heading: 2 = bagian, 3 = subbagian. */
+  level?: number;
+}
+
+interface Props {
+  blocks: Blok[];
+  slugify: (t: string) => string;
+}
+
+const { blocks, slugify } = Astro.props;
+
+// Komponen ini HANYA merender blok isi. Iklan dan tautan terkait adalah
+// sisipan antar-blok, dan halaman artikel yang menyelipkannya (lihat
+// `potongan` di halaman itu) — bukan komponen ini.
+---
+
+{blocks.map((b, i) => {
+  const t = String(b.type || '');
+
+  if (t === 'h2' || t === 'h3') {
+    // Level menentukan besar judul; h2 selalu jadi penanda daftar isi.
+    const level = t === 'h3' || b.level === 3 ? 3 : 2;
+    const id = slugify(String(b.text || ''));
+    return level === 3
+      ? <h3 id={id} set:html={keHtml(b.text)} />
+      : <h2 id={id} set:html={keHtml(b.text)} />;
+  }
+
+  if (t === 'quote') {
+    return (
+      <blockquote>
+        <p set:html={keHtml(b.text)} />
+        {b.by && <cite>{b.by}</cite>}
+      </blockquote>
+    );
+  }
+
+  if (t === 'ul' || t === 'ol') {
+    const butir = butirDaftar(b.text);
+    if (!butir.length) return null;
+    const Tag = t === 'ol' ? 'ol' : 'ul';
+    return (
+      <Tag>
+        {butir.map((x) => <li set:html={keHtml(x)} />)}
+      </Tag>
+    );
+  }
+
+  if (t === 'img') {
+    const src = String(b.src || '');
+    if (!src) return null;
+    const ukuran = imageSize(src);
+    return (
+      <figure class="bimg">
+        <img
+          src={src}
+          alt={b.alt || b.caption || ''}
+          loading="lazy"
+          width={ukuran.width}
+          height={ukuran.height}
+        />
+        {b.caption && <figcaption set:html={keHtml(b.caption)} />}
+      </figure>
+    );
+  }
+
+  if (t === 'video') {
+    const id = youtubeId(b.src || b.text || '');
+    if (!id) return null;
+    return (
+      <figure class="bvideo">
+        <div class="bvideo__frame">
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${id}?rel=0`}
+            title={b.caption || 'Video'}
+            loading="lazy"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+          />
+        </div>
+        {b.caption && <figcaption set:html={keHtml(b.caption)} />}
+      </figure>
+    );
+  }
+
+  if (t === 'hr') return <hr class="bhr" />;
+
+  if (t === 'btn') {
+    // Tombol: teks = label, src = alamat. Alamat tak aman → dirender sebagai
+    // teks biasa, bukan tautan yang bisa diklik.
+    const href = alamatAman(b.src || '');
+    const label = String(b.text || '');
+    if (!label) return null;
+    if (!href) return <p set:html={keHtml(label)} />;
+    const luar = /^https?:\/\//i.test(href);
+    return (
+      <p class="bbtn">
+        <a href={href} target={luar ? '_blank' : undefined} rel={luar ? 'noopener noreferrer' : undefined} set:html={keHtml(label)} />
+      </p>
+    );
+  }
+
+  // p adalah keadaan bawaan — termasuk blok lama tanpa type.
+  if (!String(b.text || '').trim()) return null;
+  return <p set:html={keHtml(b.text)} />;
+})}

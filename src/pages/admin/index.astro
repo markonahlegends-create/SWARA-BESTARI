@@ -68,6 +68,16 @@ const SITE = 'Swara Bestari';
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM7 10h6M7 14h4"/></svg>
             Ruang Iklan
           </button>
+          <button class="snav" data-view="videos">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3z"/><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"/></svg>
+            Video
+            <span class="snav__count" id="count-videos">0</span>
+          </button>
+          <button class="snav" data-view="people">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M2 21c0-3.3 3-6 7-6s7 2.7 7 6"/><circle cx="18" cy="9" r="2.5"/><path d="M15 21c0-2.8 2-5 4.5-5"/></svg>
+            Kontributor
+            <span class="snav__count" id="count-people">0</span>
+          </button>
           <button class="snav" data-view="stats">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
             Statistik
@@ -266,6 +276,76 @@ const SITE = 'Swara Bestari';
         </section>
 
         <!-- ═══ STATISTIK ═══ -->
+        <!-- ═══ VIDEO (podcast YouTube) ═══ -->
+        <section class="view" data-view="videos" hidden>
+          <header class="vh">
+            <div>
+              <span class="eyebrow">Tonton</span>
+              <h1 class="vh__title">Video</h1>
+            </div>
+            <div class="vh__actions">
+              <button class="btn btn--gold" id="save-videos-btn">Simpan perubahan</button>
+            </div>
+          </header>
+
+          <p class="note">
+            Tempel tautan YouTube — <code>watch</code>, <code>youtu.be</code>,
+            <code>shorts</code>, atau <code>live</code> — lalu beri judul. Thumbnail
+            dan pemutarnya dibuat otomatis; tidak perlu mengunggah video apa pun.
+            Bagian ini tampil di <strong>beranda</strong> dan <strong>/podcast</strong>.
+          </p>
+
+          <div class="panel">
+            <div class="panel__h">
+              <h2 class="panel__t">Kepala halaman</h2>
+              <span class="panel__meta">Teks pembuka</span>
+            </div>
+            <div class="mini-grid" id="video-head-fields"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel__h">
+              <h2 class="panel__t">Daftar video</h2>
+              <button class="btn btn--ghost btn--sm" id="add-video-btn">+ Tambah video</button>
+            </div>
+            <div id="video-list" class="rep"></div>
+          </div>
+        </section>
+
+        <!-- ═══ KONTRIBUTOR ═══ -->
+        <section class="view" data-view="people" hidden>
+          <header class="vh">
+            <div>
+              <span class="eyebrow">Redaksi</span>
+              <h1 class="vh__title">Kontributor</h1>
+            </div>
+            <div class="vh__actions">
+              <button class="btn btn--gold" id="save-people-btn">Simpan perubahan</button>
+            </div>
+          </header>
+
+          <p class="note">
+            Daftar ini tampil di bagian <strong>“Mereka yang Menulis”</strong> pada
+            beranda. Selama daftarnya kosong, bagian itu tidak ditampilkan sama sekali.
+          </p>
+
+          <div class="panel">
+            <div class="panel__h">
+              <h2 class="panel__t">Kepala bagian</h2>
+              <span class="panel__meta">Judul & pengantar</span>
+            </div>
+            <div class="mini-grid" id="people-head-fields"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel__h">
+              <h2 class="panel__t">Daftar orang</h2>
+              <button class="btn btn--ghost btn--sm" id="add-person-btn">+ Tambah orang</button>
+            </div>
+            <div id="people-list" class="rep"></div>
+          </div>
+        </section>
+
         <section class="view" data-view="stats" hidden>
           <header class="vh">
             <div>
@@ -319,6 +399,14 @@ const SITE = 'Swara Bestari';
             <div class="panel__h"><h2 class="panel__t">Identitas</h2></div>
             <div class="mini-grid" id="site-fields"></div>
           </div>
+          <div class="panel">
+            <div class="panel__h">
+              <h2 class="panel__t">Surat dari Redaksi</h2>
+              <span class="panel__meta">Tampil di beranda</span>
+            </div>
+            <div class="mini-grid" id="editor-note-fields"></div>
+          </div>
+
           <div class="panel">
             <div class="panel__h">
               <h2 class="panel__t">Rubrik</h2>
@@ -375,11 +463,18 @@ const SITE = 'Swara Bestari';
                   <div class="beditor__list" id="bed-blocks"></div>
                   <div class="beditor__add">
                     <button type="button" class="btn btn--ghost" data-bed-add="p">+ Paragraf</button>
-                    <button type="button" class="btn btn--ghost" data-bed-add="h2">+ Subjudul</button>
+                    <button type="button" class="btn btn--ghost" data-bed-add="h2">+ Judul bagian</button>
+                    <button type="button" class="btn btn--ghost" data-bed-add="h3">+ Subjudul</button>
                     <button type="button" class="btn btn--ghost" data-bed-add="quote">+ Kutipan</button>
+                    <button type="button" class="btn btn--ghost" data-bed-add="ul">+ Daftar</button>
+                    <button type="button" class="btn btn--ghost" data-bed-add="img">+ Gambar</button>
+                    <button type="button" class="btn btn--ghost" data-bed-add="video">+ Video</button>
+                    <button type="button" class="btn btn--ghost" data-bed-add="btn">+ Tombol</button>
+                    <button type="button" class="btn btn--ghost" data-bed-add="hr">+ Pemisah</button>
                   </div>
                   <p class="fld__hint">
-                    Tekan Enter dua kali di dalam paragraf untuk memecahnya menjadi dua paragraf.
+                    Sorot teks lalu tekan <b>B</b>, <i>I</i>, atau 🔗 untuk memformatnya —
+                    sama seperti di WordPress. Setiap paragraf punya bilah alatnya sendiri.
                   </p>
                 </div>
               </div>
@@ -949,7 +1044,147 @@ const SITE = 'Swara Bestari';
       .btn--sm { padding: 0.5rem 0.8rem; font-size: 0.78rem; white-space: nowrap; }
 
       /* ── Editor blok isi tulisan ── */
+      /* ══ Daftar berulang (video, kontributor) ══ */
+      .rep { display: grid; gap: 1rem; }
+      .rep__empty {
+        margin: 0;
+        padding: 1.5rem 1rem;
+        border: 1px dashed var(--line);
+        border-radius: 3px;
+        text-align: center;
+        font-size: 0.86rem;
+        color: var(--muted);
+      }
+      .rep__item {
+        display: grid;
+        grid-template-columns: 150px minmax(0, 1fr) auto;
+        gap: 1rem;
+        padding: 1rem;
+        border: 1px solid var(--line);
+        border-radius: 3px;
+        background: #fff;
+        align-items: start;
+      }
+      .rep__item--person { grid-template-columns: 56px minmax(0, 1fr) auto; }
+      .rep__thumb {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        border: 1px dashed var(--line);
+        background: #fbf9f4;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        font-size: 0.66rem;
+        color: var(--muted);
+        text-align: center;
+        padding: 0.3rem;
+      }
+      .rep__thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .rep__ok {
+        position: absolute;
+        left: 4px;
+        bottom: 4px;
+        padding: 0.1rem 0.35rem;
+        background: rgba(20, 18, 15, 0.78);
+        color: #cfe6d6;
+        font-size: 0.58rem;
+        letter-spacing: 0.08em;
+        border-radius: 2px;
+      }
+      .rep__bad { color: var(--err); font-weight: 500; }
+      .rep__avatar {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        border: 1px solid var(--gold);
+        background: var(--gold-soft);
+        color: #7a5c1f;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        font-size: 0.72rem;
+        letter-spacing: 0.06em;
+        font-weight: 500;
+      }
+      .rep__avatar img { width: 100%; height: 100%; object-fit: cover; }
+      .rep__body { display: grid; gap: 0.55rem; min-width: 0; }
+      .rep__row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+      .rep__acts { display: grid; gap: 0.3rem; }
+      .rep__acts .iact[disabled] { opacity: 0.35; cursor: default; }
+
+      @media (max-width: 760px) {
+        .rep__item, .rep__item--person { grid-template-columns: 1fr; }
+        .rep__thumb { max-width: 220px; }
+        .rep__acts { grid-auto-flow: column; justify-content: start; }
+        .rep__row2 { grid-template-columns: 1fr; }
+      }
+
       .beditor { display: grid; gap: 0.7rem; }
+
+      /* Bilah alat format di tiap blok — meniru editor klasik WordPress:
+         tombol kecil, rapat, dengan garis pemisah antarkelompok. */
+      .bed__fmt {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 1px;
+        padding: 0.3rem 0.45rem;
+        border-bottom: 1px solid var(--line);
+        background: #fbf9f4;
+      }
+      .bed__sep {
+        width: 1px;
+        height: 15px;
+        margin-inline: 0.3rem;
+        background: var(--line);
+      }
+      .bed__f {
+        min-width: 26px;
+        height: 26px;
+        padding: 0 0.3rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: none;
+        border: 1px solid transparent;
+        border-radius: 2px;
+        font-size: 0.78rem;
+        line-height: 1;
+        color: var(--ink-soft);
+        font-family: 'Spectral', Georgia, serif;
+      }
+      .bed__f:hover { background: #fff; border-color: var(--line); color: var(--gold-700); }
+      .bed__f:active { background: var(--gold-soft); }
+
+      /* Blok media: gambar + keterangan berdampingan dengan pratinjau. */
+      .bed__media { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 0.8rem; padding: 0.8rem; }
+      .bed__thumb {
+        aspect-ratio: 4 / 3;
+        border: 1px dashed var(--line);
+        background: #fbf9f4;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        font-size: 0.7rem;
+        color: var(--muted);
+        text-align: center;
+      }
+      .bed__thumb img { width: 100%; height: 100%; object-fit: cover; }
+      .bed__mediabody { display: grid; gap: 0.55rem; min-width: 0; }
+      .bed__mini { display: grid; gap: 0.25rem; font-size: 0.68rem; color: var(--ink-soft); }
+      .bed__mini .inp { padding: 0.4rem 0.55rem; font-size: 0.82rem; }
+      .bed__row2 { display: grid; grid-template-columns: 1fr 1.2fr; gap: 0.7rem; padding: 0.8rem; }
+      .bed__by { margin: 0 0.8rem 0.8rem; }
+      .bed__hr { border: 0; height: 1px; background: var(--gold-600); margin: 1.1rem 2rem; }
+      .bed__empty {
+        margin: 0;
+        padding: 1.6rem 1rem;
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.86rem;
+        border: 1px dashed var(--line);
+        border-radius: 3px;
+      }
       .beditor__list { display: grid; gap: 0.6rem; }
       .beditor__add { display: flex; flex-wrap: wrap; gap: 0.5rem; }
       .bed {
@@ -1273,6 +1508,8 @@ const SITE = 'Swara Bestari';
       const API = '/api/admin';
       let state = {
         articles: [],
+        podcast: { videos: [] },
+        contributors: { people: [] },
         ads: { adSlots: {}, adPackages: [], audience: [], adFormats: [] },
         settings: { site: {}, rubrik: [] },
         stats: null,
@@ -1455,6 +1692,8 @@ const SITE = 'Swara Bestari';
 
       function renderAll() {
         $('#count-articles').textContent = state.articles.length;
+        $('#count-videos').textContent = (state.podcast?.videos || []).length;
+        $('#count-people').textContent = (state.contributors?.people || []).length;
         renderKpi();
         renderSpark();
         renderRubrikBars();
@@ -1463,6 +1702,9 @@ const SITE = 'Swara Bestari';
         renderAds();
         renderStats();
         renderSettings();
+        renderEditorNote();
+        renderVideos();
+        renderPeople();
         renderRubrikSelect();
         renderImageSelect();
         runDiagnostics();
@@ -1664,64 +1906,266 @@ const SITE = 'Swara Bestari';
       }
 
       /* ═══════════════════════════════════════════════════════════
-         Editor blok — pengganti ketikan "## " / "> ".
-         Admin hanya melihat kotak teks biasa dengan label yang jelas;
-         di balik layar blok-blok ini diubah kembali menjadi teks
-         bertanda ("## ", "> ") saat disimpan, sehingga format berkas
-         artikel lama tidak berubah sama sekali.
-         ═══════════════════════════════════════════════════════════ */
-      const bedState = { blocks: [] };
+         EDITOR ISI — bergaya WordPress.
 
-      const PARAGRAF_KOSONG = '<p class="bed__empty">Belum ada isi. Klik “+ Paragraf” untuk mulai menulis.</p>';
+         Setiap blok adalah kotak tulis dengan bilah alat sendiri:
+         tebal, miring, garis bawah, coret, tautan, H2/H3, daftar,
+         kutipan, gambar, video, tombol, dan pemisah.
+
+         Yang tersimpan tetap JSON blok biasa ({type, text, ...}),
+         bukan HTML. Teks berformat memakai penanda ringkas —
+         **tebal**, *miring*, [teks](/alamat) — yang diubah menjadi
+         HTML aman saat halaman artikel dirender (src/data/richtext.js).
+         ═══════════════════════════════════════════════════════════ */
+      const bedState = { blocks: [], aktif: null, simpanRentang: null };
+
+      const LABEL_BLOK = {
+        p: 'Paragraf', h2: 'Judul bagian', h3: 'Subjudul', quote: 'Kutipan',
+        ul: 'Daftar butir', ol: 'Daftar bernomor', img: 'Gambar', video: 'Video',
+        btn: 'Tombol', hr: 'Pemisah',
+      };
+
+      /* ── Bilah alat format ──
+         Tombol memakai atribut data-fmt; teks di sekitar kursor dibungkus
+         penanda. Bila sudah terbungkus, penandanya dibuang lagi (toggle). */
+      const FMT_BAR = `
+        <div class="bed__fmt" role="toolbar" aria-label="Format teks">
+          <button type="button" class="bed__f" data-fmt="bold" title="Tebal (Ctrl+B)"><b>B</b></button>
+          <button type="button" class="bed__f" data-fmt="italic" title="Miring (Ctrl+I)"><i>I</i></button>
+          <button type="button" class="bed__f" data-fmt="underline" title="Garis bawah"><u>U</u></button>
+          <button type="button" class="bed__f" data-fmt="strike" title="Coret"><s>S</s></button>
+          <span class="bed__sep"></span>
+          <button type="button" class="bed__f" data-fmt="h2" title="Jadikan judul bagian">H2</button>
+          <button type="button" class="bed__f" data-fmt="h3" title="Jadikan subjudul">H3</button>
+          <button type="button" class="bed__f" data-fmt="quote" title="Jadikan kutipan">❝</button>
+          <span class="bed__sep"></span>
+          <button type="button" class="bed__f" data-fmt="ul" title="Daftar butir">•</button>
+          <button type="button" class="bed__f" data-fmt="ol" title="Daftar bernomor">1.</button>
+          <span class="bed__sep"></span>
+          <button type="button" class="bed__f" data-fmt="link" title="Sisipkan tautan">🔗</button>
+          <button type="button" class="bed__f" data-fmt="img" title="Sisipkan gambar">🖼</button>
+          <button type="button" class="bed__f" data-fmt="video" title="Sisipkan video YouTube">▶</button>
+          <button type="button" class="bed__f" data-fmt="btn" title="Sisipkan tombol tautan">▭</button>
+          <button type="button" class="bed__f" data-fmt="hr" title="Sisipkan garis pemisah">—</button>
+        </div>`;
+
+      const KOSONG = '<p class="bed__empty">Belum ada isi. Klik salah satu tombol di bawah untuk mulai menulis.</p>';
 
       function bedRender() {
         const list = $('#bed-blocks');
         if (!bedState.blocks.length) {
-          list.innerHTML = PARAGRAF_KOSONG;
+          list.innerHTML = KOSONG;
           return;
         }
+
         list.innerHTML = bedState.blocks
-          .map(
-            (b, i) => `
-          <div class="bed" data-bed="${i}" data-type="${b.type}">
-            <div class="bed__bar">
-              <span class="bed__tag">${
-                b.type === 'h2' ? 'Subjudul' : b.type === 'quote' ? 'Kutipan' : 'Paragraf'
-              }</span>
-              <div class="bed__acts">
-                <button type="button" class="bed__act" data-bed-up="${i}" title="Pindah ke atas" ${
-                  i === 0 ? 'disabled' : ''
-                }>↑</button>
-                <button type="button" class="bed__act" data-bed-down="${i}" title="Pindah ke bawah" ${
-                  i === bedState.blocks.length - 1 ? 'disabled' : ''
-                }>↓</button>
-                <button type="button" class="bed__act bed__act--del" data-bed-del="${i}" title="Hapus">✕</button>
-              </div>
-            </div>
-            <textarea class="inp inp--area bed__inp" rows="${
-              b.type === 'p' ? 4 : b.type === 'h2' ? 1 : 2
-            }" data-bed-text="${i}" placeholder="${
-              b.type === 'h2' ? 'Tulis subjudul…' : b.type === 'quote' ? 'Tulis kutipan…' : 'Tulis paragraf…'
-            }"></textarea>
-          </div>`
-          )
+          .map((b, i) => {
+            const bar = `
+              <div class="bed__bar">
+                <span class="bed__tag">${LABEL_BLOK[b.type] || 'Paragraf'}</span>
+                <div class="bed__acts">
+                  <button type="button" class="bed__act" data-bed-up="${i}" title="Pindah ke atas" ${i === 0 ? 'disabled' : ''}>↑</button>
+                  <button type="button" class="bed__act" data-bed-down="${i}" title="Pindah ke bawah" ${i === bedState.blocks.length - 1 ? 'disabled' : ''}>↓</button>
+                  <button type="button" class="bed__act bed__act--del" data-bed-del="${i}" title="Hapus blok">✕</button>
+                </div>
+              </div>`;
+
+            // Blok non-teks punya bidangnya sendiri.
+            if (b.type === 'hr') {
+              return `<div class="bed" data-bed="${i}" data-type="hr">${bar}<hr class="bed__hr" /></div>`;
+            }
+            if (b.type === 'img') {
+              return `<div class="bed" data-bed="${i}" data-type="img">${bar}
+                <div class="bed__media">
+                  <div class="bed__thumb">${b.src ? `<img src="${esc(b.src)}" alt="" />` : '<span>Belum ada gambar</span>'}</div>
+                  <div class="bed__mediabody">
+                    <label class="bed__mini">Gambar
+                      <select class="inp" data-bed-src="${i}">
+                        <option value="">– pilih gambar –</option>
+                        ${IMAGES.map(([v, l]) => `<option value="${esc(v)}" ${v === b.src ? 'selected' : ''}>${esc(l)}</option>`).join('')}
+                        ${b.src && !IMAGES.some(([v]) => v === b.src) ? `<option value="${esc(b.src)}" selected>${esc(b.src)} (khusus)</option>` : ''}
+                      </select>
+                    </label>
+                    <label class="bed__mini">Keterangan gambar
+                      <input class="inp" data-bed-caption="${i}" value="${esc(b.caption || '')}" placeholder="Ditampilkan di bawah gambar (opsional)" />
+                    </label>
+                    <label class="bed__mini">Teks alternatif
+                      <input class="inp" data-bed-alt="${i}" value="${esc(b.alt || '')}" placeholder="Untuk pembaca layar" />
+                    </label>
+                  </div>
+                </div>
+              </div>`;
+            }
+            if (b.type === 'video') {
+              return `<div class="bed" data-bed="${i}" data-type="video">${bar}
+                <label class="bed__mini">Tautan YouTube
+                  <input class="inp inp--mono" data-bed-src="${i}" value="${esc(b.src || '')}" placeholder="https://www.youtube.com/watch?v=…" />
+                </label>
+                <label class="bed__mini">Keterangan
+                  <input class="inp" data-bed-caption="${i}" value="${esc(b.caption || '')}" placeholder="Judul video (opsional)" />
+                </label>
+              </div>`;
+            }
+            if (b.type === 'btn') {
+              return `<div class="bed" data-bed="${i}" data-type="btn">${bar}
+                <div class="bed__row2">
+                  <label class="bed__mini">Teks tombol
+                    <input class="inp" data-bed-text="${i}" value="${esc(b.text || '')}" placeholder="mis. Baca arsip lengkap" />
+                  </label>
+                  <label class="bed__mini">Alamat tujuan
+                    <input class="inp inp--mono" data-bed-src="${i}" value="${esc(b.src || '')}" placeholder="/arsip atau https://…" />
+                  </label>
+                </div>
+              </div>`;
+            }
+
+            // Blok teks: p, h2, h3, quote, ul, ol
+            const tinggi = b.type === 'h2' || b.type === 'h3' || b.type === 'hr' ? 1 : b.type === 'quote' ? 2 : 3;
+            const contoh =
+              b.type === 'h2' ? 'Tulis judul bagian…'
+              : b.type === 'h3' ? 'Tulis subjudul…'
+              : b.type === 'quote' ? 'Tulis kutipan…'
+              : b.type === 'ul' || b.type === 'ol' ? 'Satu butir per baris…'
+              : 'Tulis paragraf…';
+            const tambahan = b.type === 'quote'
+              ? `<input class="inp bed__by" data-bed-by="${i}" value="${esc(b.by || '')}" placeholder="Sumber kutipan (opsional)" />`
+              : '';
+            return `<div class="bed" data-bed="${i}" data-type="${b.type}">
+              ${bar}
+              ${FMT_BAR}
+              <textarea class="inp inp--area bed__inp" rows="${tinggi}" data-bed-text="${i}" placeholder="${contoh}"></textarea>
+              ${tambahan}
+            </div>`;
+          })
           .join('');
 
         // Isi nilai setelah dipasang agar Enter/newline tidak hilang.
         bedState.blocks.forEach((b, i) => {
           const el = list.querySelector(`[data-bed-text="${i}"]`);
-          if (el) el.value = b.text;
+          if (el) el.value = b.text || '';
         });
       }
 
-      /** Teks bertanda atau larik blok → daftar blok (dipakai saat membuka artikel). */
+      /* ── Membungkus pilihan dengan penanda ──
+         `pilih` adalah [awal, akhir] di dalam textarea. Bila pilihan kosong,
+         kata di sekitar kursor yang dibungkus. */
+      function bedBungkus(text, awal, akhir, buka, tutup) {
+        const terpilih = text.slice(awal, akhir);
+
+        // Sudah terbungkus? Buang penandanya (toggle seperti WordPress).
+        const sebelum = text.slice(Math.max(0, awal - buka.length), awal);
+        const sesudah = text.slice(akhir, akhir + tutup.length);
+        if (sebelum === buka && sesudah === tutup) {
+          return {
+            text: text.slice(0, awal - buka.length) + terpilih + text.slice(akhir + tutup.length),
+            awal: awal - buka.length,
+            akhir: akhir - buka.length,
+          };
+        }
+
+        return {
+          text: text.slice(0, awal) + buka + terpilih + tutup + text.slice(akhir),
+          awal: awal + buka.length,
+          akhir: akhir + buka.length,
+        };
+      }
+
+      function bedFormat(i, aksi) {
+        const ta = document.querySelector(`[data-bed-text="${i}"]`);
+        if (!ta) return;
+        const b = bedState.blocks[i];
+        const awal = ta.selectionStart;
+        const akhir = ta.selectionEnd;
+        let teks = ta.value;
+
+        // Format tingkat blok: hanya mengganti jenis blok, teks tidak disentuh.
+        if (['h2', 'h3', 'quote', 'ul', 'ol'].includes(aksi)) {
+          b.type = b.type === aksi ? 'p' : aksi;
+          bedRender();
+          document.querySelector(`[data-bed-text="${i}"]`)?.focus();
+          return;
+        }
+
+        // Sisipan blok baru.
+        if (aksi === 'hr') {
+          bedState.blocks.splice(i + 1, 0, { type: 'hr' });
+          bedRender();
+          return;
+        }
+        if (aksi === 'img') {
+          bedState.blocks.splice(i + 1, 0, { type: 'img', src: '', caption: '', alt: '' });
+          bedRender();
+          return;
+        }
+        if (aksi === 'video') {
+          bedState.blocks.splice(i + 1, 0, { type: 'video', src: '', caption: '' });
+          bedRender();
+          document.querySelector(`[data-bed-src="${i + 1}"]`)?.focus();
+          return;
+        }
+        if (aksi === 'btn') {
+          bedState.blocks.splice(i + 1, 0, { type: 'btn', text: '', src: '' });
+          bedRender();
+          document.querySelector(`[data-bed-text="${i + 1}"]`)?.focus();
+          return;
+        }
+
+        // Tautan: minta alamat, lalu bungkus pilihan dengan [teks](alamat).
+        if (aksi === 'link') {
+          const terpilih = teks.slice(awal, akhir) || 'teks tautan';
+          const alamat = prompt('Alamat tujuan tautan:', 'https://');
+          if (!alamat) return;
+          const hasil = bedBungkus(teks, awal, akhir, '[', `](${alamat})`);
+          b.text = hasil.text;
+          ta.value = hasil.text;
+          ta.focus();
+          ta.setSelectionRange(hasil.awal, hasil.akhir);
+          return;
+        }
+
+        // Tebal / miring / garis bawah / coret.
+        const pasangan = {
+          bold: ['**', '**'],
+          italic: ['*', '*'],
+          underline: ['__', '__'],
+          strike: ['~~', '~~'],
+        }[aksi];
+        if (!pasangan) return;
+
+        // Pilihan kosong: ambil kata di sekitar kursor supaya tombol tetap
+        // berguna meski admin belum menyorot apa pun.
+        let a = awal;
+        let z = akhir;
+        if (a === z) {
+          const kiri = teks.slice(0, a).search(/[^\s]*$/);
+          const kanan = teks.slice(z).search(/\s|$/);
+          a = kiri === -1 ? a : kiri;
+          z = kanan === -1 ? z : z + kanan;
+        }
+
+        const hasil = bedBungkus(teks, a, z, pasangan[0], pasangan[1]);
+        b.text = hasil.text;
+        ta.value = hasil.text;
+        ta.focus();
+        ta.setSelectionRange(hasil.awal, hasil.akhir);
+      }
+
+      /** Larik blok atau teks bertanda → daftar blok (saat membuka artikel). */
       function bedFromText(input = '') {
-        // Artikel lama sudah tersimpan sebagai larik {type,text} — pakai apa adanya.
+        const sah = ['p', 'h2', 'h3', 'quote', 'ul', 'ol', 'img', 'video', 'btn', 'hr'];
         if (Array.isArray(input)) {
           return input
-            .filter((b) => b && String(b.text || '').trim())
-            .map((b) => ({ type: b.type === 'h2' || b.type === 'quote' ? b.type : 'p', text: String(b.text) }));
+            .filter((b) => b && sah.includes(b.type))
+            .map((b) => {
+              const dasar = { type: b.type, text: String(b.text || '') };
+              if (b.type === 'img') return { ...dasar, src: b.src || '', caption: b.caption || '', alt: b.alt || '' };
+              if (b.type === 'video') return { ...dasar, src: b.src || '', caption: b.caption || '' };
+              if (b.type === 'btn') return { ...dasar, src: b.src || '' };
+              if (b.type === 'quote') return { ...dasar, by: b.by || '' };
+              return dasar;
+            });
         }
+        // Teks bertanda lama: "## " untuk judul, "> " untuk kutipan.
         const blocks = [];
         String(input)
           .replace(/\r\n/g, '\n')
@@ -1736,20 +2180,6 @@ const SITE = 'Swara Bestari';
         return blocks;
       }
 
-      /** Daftar blok → teks bertanda (dipakai saat menyimpan). */
-      function bedToText() {
-        return bedState.blocks
-          .map((b) => {
-            const t = b.text.trim();
-            if (!t) return '';
-            if (b.type === 'h2') return `## ${t.replace(/^#+\s*/, '')}`;
-            if (b.type === 'quote') return `> ${t.replace(/^>\s*/, '')}`;
-            return t;
-          })
-          .filter(Boolean)
-          .join('\n\n');
-      }
-
       function bedSetFromText(text) {
         bedState.blocks = bedFromText(text);
         // Artikel baru tanpa isi: sediakan satu paragraf kosong agar siap ketik.
@@ -1757,16 +2187,77 @@ const SITE = 'Swara Bestari';
         bedRender();
       }
 
+      /** Daftar blok → larik bersih untuk disimpan (dipakai saat menyimpan). */
+      function bedToBlocks() {
+        return bedState.blocks
+          .map((b) => {
+            const bersih = { type: b.type };
+            if (['p', 'h2', 'h3', 'quote', 'ul', 'ol'].includes(b.type)) {
+              const t = String(b.text || '').trim();
+              if (!t) return null;
+              bersih.text = t;
+              if (b.type === 'quote' && b.by) bersih.by = String(b.by).trim();
+              return bersih;
+            }
+            if (b.type === 'img') {
+              if (!b.src) return null;
+              bersih.src = b.src;
+              bersih.caption = String(b.caption || '').trim();
+              bersih.alt = String(b.alt || '').trim();
+              return bersih;
+            }
+            if (b.type === 'video') {
+              if (!b.src) return null;
+              bersih.src = b.src;
+              bersih.caption = String(b.caption || '').trim();
+              return bersih;
+            }
+            if (b.type === 'btn') {
+              if (!b.text || !b.src) return null;
+              bersih.text = String(b.text).trim();
+              bersih.src = String(b.src).trim();
+              return bersih;
+            }
+            if (b.type === 'hr') return bersih;
+            return null;
+          })
+          .filter(Boolean);
+      }
+
       // Simpan ketikan ke state (input, tanpa render ulang → kursor tidak melompat).
       document.addEventListener('input', (e) => {
-        const el = e.target.closest('[data-bed-text]');
-        if (!el) return;
-        const i = Number(el.dataset.bedText);
-        if (bedState.blocks[i]) bedState.blocks[i].text = el.value;
+        const el = e.target;
+        const i = Number(el.dataset?.bedText ?? el.dataset?.bedCaption ?? el.dataset?.bedAlt ?? el.dataset?.bedBy);
+        if (Number.isNaN(i) || !bedState.blocks[i]) return;
+        if (el.dataset?.bedText !== undefined) bedState.blocks[i].text = el.value;
+        if (el.dataset?.bedCaption !== undefined) bedState.blocks[i].caption = el.value;
+        if (el.dataset?.bedAlt !== undefined) bedState.blocks[i].alt = el.value;
+        if (el.dataset?.bedBy !== undefined) bedState.blocks[i].by = el.value;
+      });
+
+      // Ganti gambar / sumber pada blok media.
+      document.addEventListener('change', (e) => {
+        const el = e.target;
+        if (el.dataset?.bedSrc === undefined) return;
+        const i = Number(el.dataset.bedSrc);
+        if (bedState.blocks[i]) {
+          bedState.blocks[i].src = el.value;
+          if (bedState.blocks[i].type === 'img') bedRender();
+        }
       });
 
       document.addEventListener('click', (e) => {
-        const add = e.target.closest('[data-bed-add]');
+        const t = e.target;
+
+        const fmt = t.closest('[data-fmt]');
+        if (fmt) {
+          // Cari indeks blok tempat tombol ini berada.
+          const kotak = fmt.closest('[data-bed]');
+          bedFormat(Number(kotak?.dataset.bed), fmt.dataset.fmt);
+          return;
+        }
+
+        const add = t.closest('[data-bed-add]');
         if (add) {
           bedState.blocks.push({ type: add.dataset.bedAdd, text: '' });
           bedRender();
@@ -1774,24 +2265,41 @@ const SITE = 'Swara Bestari';
           inputs[inputs.length - 1]?.focus();
           return;
         }
-        const del = e.target.closest('[data-bed-del]');
+        const del = t.closest('[data-bed-del]');
         if (del) {
           bedState.blocks.splice(Number(del.dataset.bedDel), 1);
           bedRender();
           return;
         }
-        const up = e.target.closest('[data-bed-up]');
+        const up = t.closest('[data-bed-up]');
         if (up) {
           const i = Number(up.dataset.bedUp);
           [bedState.blocks[i - 1], bedState.blocks[i]] = [bedState.blocks[i], bedState.blocks[i - 1]];
           bedRender();
           return;
         }
-        const down = e.target.closest('[data-bed-down]');
+        const down = t.closest('[data-bed-down]');
         if (down) {
           const i = Number(down.dataset.bedDown);
           [bedState.blocks[i + 1], bedState.blocks[i]] = [bedState.blocks[i], bedState.blocks[i + 1]];
           bedRender();
+        }
+      });
+
+      // Pintasan papan ketik seperti di WordPress.
+      document.addEventListener('keydown', (e) => {
+        const ta = e.target;
+        if (!ta?.dataset || ta.dataset.bedText === undefined) return;
+        if (!(e.ctrlKey || e.metaKey)) return;
+        const kunci = e.key.toLowerCase();
+        const peta = { b: 'bold', i: 'italic', u: 'underline' };
+        if (peta[kunci]) {
+          e.preventDefault();
+          bedFormat(Number(ta.dataset.bedText), peta[kunci]);
+        }
+        if (kunci === 'k') {
+          e.preventDefault();
+          bedFormat(Number(ta.dataset.bedText), 'link');
         }
       });
 
@@ -1913,11 +2421,12 @@ const SITE = 'Swara Bestari';
         btn.textContent = 'Menyimpan…';
         err.hidden = true;
 
-        if (!bedToText().trim()) {
-          err.textContent = 'Isi tulisan masih kosong. Klik “+ Paragraf” lalu tulis isi artikel.';
+        const isi = bedToBlocks();
+        if (!isi.length) {
+          err.textContent = 'Isi tulisan masih kosong. Klik “+ Paragraf” di dalam kolom isi, lalu tulis artikelnya.';
           err.hidden = false;
           btn.disabled = false;
-          btn.textContent = 'Simpan';
+          btn.textContent = 'Simpan artikel';
           return;
         }
 
@@ -1935,10 +2444,10 @@ const SITE = 'Swara Bestari';
           tags: $('#f-tags').value,
           image: $('#f-image').value,
           imageAlt: $('#f-imageAlt').value,
-          body: bedState.blocks
-            .filter((b) => b.text.trim())
-            .map((b) => ({ type: b.type, text: b.text.trim() })),
-          bodyText: bedToText(),
+          // Blok dikirim utuh — termasuk gambar, video, tombol, dan daftar.
+          // Server menyimpannya apa adanya; halaman artikel merendernya
+          // lewat ArticleBody.
+          body: isi,
           feature: $('#f-feature').checked,
           status: $('#f-status').value,
         };
@@ -2355,6 +2864,353 @@ const SITE = 'Swara Bestari';
         ['address', 'Alamat'],
       ];
 
+      /* ═══════════════════════════════════════════════════════════
+         VIDEO PODCAST — hanya tautan YouTube.
+         Thumbnail diambil dari YouTube, pemutar dimuat saat diklik.
+         ═══════════════════════════════════════════════════════════ */
+      /** Ambil ID video YouTube — salinan ringkas dari src/data/youtube.js.
+          Skrip dashboard berjalan di peramban dan tidak bisa mengimpor modul
+          server, jadi aturannya ditulis ulang di sini (dan diuji terpisah). */
+      function youtubeId(url) {
+        const s = String(url || '').trim();
+        if (!s) return '';
+        if (/^[\w-]{11}$/.test(s)) return s;
+        let u;
+        try {
+          u = new URL(s);
+        } catch {
+          return '';
+        }
+        const host = u.hostname.replace(/^www\./, '').toLowerCase();
+        if (host === 'youtu.be') return u.pathname.slice(1, 12) || '';
+        if (!host.endsWith('youtube.com') && !host.endsWith('youtube-nocookie.com')) return '';
+        if (u.searchParams.get('v')) return u.searchParams.get('v').slice(0, 11);
+        const m = u.pathname.match(/\/(?:embed|shorts|live|v)\/([\w-]{11})/);
+        return m ? m[1] : '';
+      }
+
+      const VIDEO_HEAD = [
+        ['eyebrow', 'Label kecil di atas judul'],
+        ['headingLead', 'Judul — bagian biasa'],
+        ['headingEm', 'Judul — bagian miring'],
+        ['intro', 'Kalimat pengantar'],
+      ];
+
+      function renderVideos() {
+        const p = state.podcast || {};
+        $('#video-head-fields').innerHTML = VIDEO_HEAD.map(
+          ([k, label]) => `
+          <label class="fld">
+            <span class="fld__label">${label}</span>
+            <input class="inp" data-vhead="${k}" value="${esc(p[k] || '')}" />
+          </label>`
+        ).join('');
+
+        const daftar = Array.isArray(p.videos) ? p.videos : [];
+        const kotak = $('#video-list');
+        if (!daftar.length) {
+          kotak.innerHTML = `<p class="rep__empty">Belum ada video. Klik “+ Tambah video” untuk menempel tautan YouTube pertama.</p>`;
+          return;
+        }
+
+        kotak.innerHTML = daftar
+          .map((v, i) => {
+            const id = youtubeId(v.url || '');
+            return `
+          <div class="rep__item">
+            <div class="rep__thumb">
+              ${id ? `<img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy" />
+                <span class="rep__ok">✓ YouTube</span>` : '<span class="rep__bad">Tautan belum dikenali</span>'}
+            </div>
+            <div class="rep__body">
+              <label class="fld">
+                <span class="fld__label">Tautan YouTube</span>
+                <input class="inp inp--mono" data-video="url" data-i="${i}" value="${esc(v.url || '')}" placeholder="https://www.youtube.com/watch?v=…" />
+              </label>
+              <label class="fld">
+                <span class="fld__label">Judul</span>
+                <input class="inp" data-video="title" data-i="${i}" value="${esc(v.title || '')}" />
+              </label>
+              <div class="rep__row2">
+                <label class="fld">
+                  <span class="fld__label">Keterangan</span>
+                  <input class="inp" data-video="desc" data-i="${i}" value="${esc(v.desc || '')}" placeholder="opsional" />
+                </label>
+                <label class="fld">
+                  <span class="fld__label">Tanggal</span>
+                  <input class="inp" data-video="date" data-i="${i}" value="${esc(v.date || '')}" placeholder="mis. 20 Nov 2026" />
+                </label>
+              </div>
+            </div>
+            <div class="rep__acts">
+              <button class="iact" data-video-up="${i}" title="Naikkan" ${i === 0 ? 'disabled' : ''}>↑</button>
+              <button class="iact" data-video-down="${i}" title="Turunkan" ${i === daftar.length - 1 ? 'disabled' : ''}>↓</button>
+              <button class="iact iact--del" data-video-del="${i}" title="Hapus">✕</button>
+            </div>
+          </div>`;
+          })
+          .join('');
+      }
+
+      // Perubahan bidang ditampung dulu; tombol Simpan yang menulis ke server.
+      document.addEventListener('input', (e) => {
+        const el = e.target;
+        if (el.dataset?.vhead !== undefined) {
+          state.podcast = state.podcast || {};
+          state.podcast[el.dataset.vhead] = el.value;
+          return;
+        }
+        if (el.dataset?.video !== undefined) {
+          const i = Number(el.dataset.i);
+          if (state.podcast?.videos?.[i]) state.podcast.videos[i][el.dataset.video] = el.value;
+          return;
+        }
+        if (el.dataset?.phead !== undefined) {
+          state.contributors = state.contributors || { people: [] };
+          state.contributors[el.dataset.phead] = el.value;
+          return;
+        }
+        if (el.dataset?.person !== undefined) {
+          const i = Number(el.dataset.i);
+          if (state.contributors?.people?.[i]) state.contributors.people[i][el.dataset.person] = el.value;
+          return;
+        }
+        if (el.dataset?.en !== undefined) {
+          state.settings.editorNote = state.settings.editorNote || {};
+          state.settings.editorNote[el.dataset.en] = el.value;
+        }
+      });
+
+      // Tautan video berubah → thumbnail harus ikut berubah.
+      document.addEventListener('change', (e) => {
+        if (e.target.dataset?.video === 'url') renderVideos();
+      });
+
+      $('#add-video-btn')?.addEventListener('click', () => {
+        state.podcast = state.podcast || { videos: [] };
+        state.podcast.videos = state.podcast.videos || [];
+        state.podcast.videos.unshift({ url: '', title: '', desc: '', date: '' });
+        renderVideos();
+        document.querySelector('#video-list [data-video="url"]')?.focus();
+      });
+
+      document.addEventListener('click', (e) => {
+        const t = e.target;
+        const naik = t.closest('[data-video-up]');
+        const turun = t.closest('[data-video-down]');
+        const hapus = t.closest('[data-video-del]');
+        if (naik || turun || hapus) {
+          const v = state.podcast.videos;
+          if (naik) {
+            const i = Number(naik.dataset.videoUp);
+            [v[i - 1], v[i]] = [v[i], v[i - 1]];
+          } else if (turun) {
+            const i = Number(turun.dataset.videoDown);
+            [v[i + 1], v[i]] = [v[i], v[i + 1]];
+          } else {
+            v.splice(Number(hapus.dataset.videoDel), 1);
+          }
+          renderVideos();
+        }
+      });
+
+      $('#save-videos-btn')?.addEventListener('click', async () => {
+        // Tolak tautan yang tidak dikenali sebelum menyimpan — lebih baik
+        // diberi tahu sekarang daripada videonya hilang diam-diam di situs.
+        const daftar = state.podcast?.videos || [];
+        const rusak = daftar
+          .map((v, i) => ({ v, i }))
+          .filter(({ v }) => String(v.url || '').trim() && !youtubeId(v.url));
+        if (rusak.length) {
+          toast(`Tautan video #${rusak[0].i + 1} bukan tautan YouTube yang dikenali.`, true);
+          return;
+        }
+        const btn = $('#save-videos-btn');
+        btn.disabled = true;
+        try {
+          await api('save-podcast', state.podcast);
+          toast('Video tersimpan. Situs sedang dibangun ulang.');
+          await loadContent();
+        } catch (ex) {
+          toast(ex.message, true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      /* ═══════════════════════════════════════════════════════════
+         KONTRIBUTOR — daftar redaksi di beranda.
+         ═══════════════════════════════════════════════════════════ */
+      const PEOPLE_HEAD = [
+        ['eyebrow', 'Label kecil di atas judul'],
+        ['titleLead', 'Judul — bagian biasa'],
+        ['titleEm', 'Judul — bagian miring'],
+        ['intro', 'Kalimat pengantar'],
+      ];
+
+      /** Huruf awal nama, maksimal dua kata — dipakai bila tanpa foto. */
+      const inisial = (nama) =>
+        String(nama || '')
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((w) => w.charAt(0).toUpperCase())
+          .join('');
+
+      function renderPeople() {
+        const c = state.contributors || {};
+        $('#people-head-fields').innerHTML = PEOPLE_HEAD.map(
+          ([k, label]) => `
+          <label class="fld">
+            <span class="fld__label">${label}</span>
+            <input class="inp" data-phead="${k}" value="${esc(c[k] || '')}" />
+          </label>`
+        ).join('');
+
+        const orang = Array.isArray(c.people) ? c.people : [];
+        const kotak = $('#people-list');
+        if (!orang.length) {
+          kotak.innerHTML = `<p class="rep__empty">Belum ada kontributor. Selama daftar ini kosong, bagian “Mereka yang Menulis” tidak tampil di beranda.</p>`;
+          return;
+        }
+
+        kotak.innerHTML = orang
+          .map(
+            (p, i) => `
+          <div class="rep__item rep__item--person">
+            <div class="rep__avatar">${p.photo ? `<img src="${esc(p.photo)}" alt="" />` : esc(p.initials || inisial(p.name) || '—')}</div>
+            <div class="rep__body">
+              <div class="rep__row2">
+                <label class="fld">
+                  <span class="fld__label">Nama</span>
+                  <input class="inp" data-person="name" data-i="${i}" value="${esc(p.name || '')}" />
+                </label>
+                <label class="fld">
+                  <span class="fld__label">Jabatan</span>
+                  <input class="inp" data-person="role" data-i="${i}" value="${esc(p.role || '')}" placeholder="mis. Redaktur Kronik" />
+                </label>
+              </div>
+              <div class="rep__row2">
+                <label class="fld">
+                  <span class="fld__label">Bidang</span>
+                  <input class="inp" data-person="field" data-i="${i}" value="${esc(p.field || '')}" placeholder="mis. Sejarah Lisan & Kota" />
+                </label>
+                <label class="fld">
+                  <span class="fld__label">Inisial <span class="fld__hint">otomatis bila kosong</span></span>
+                  <input class="inp" data-person="initials" data-i="${i}" value="${esc(p.initials || '')}" maxlength="3" />
+                </label>
+              </div>
+            </div>
+            <div class="rep__acts">
+              <button class="iact" data-person-up="${i}" title="Naikkan" ${i === 0 ? 'disabled' : ''}>↑</button>
+              <button class="iact" data-person-down="${i}" title="Turunkan" ${i === orang.length - 1 ? 'disabled' : ''}>↓</button>
+              <button class="iact iact--del" data-person-del="${i}" title="Hapus">✕</button>
+            </div>
+          </div>`
+          )
+          .join('');
+      }
+
+      $('#add-person-btn')?.addEventListener('click', () => {
+        state.contributors = state.contributors || { people: [] };
+        state.contributors.people = state.contributors.people || [];
+        state.contributors.people.push({ name: '', role: '', field: '', initials: '' });
+        renderPeople();
+        const inputs = document.querySelectorAll('#people-list [data-person="name"]');
+        inputs[inputs.length - 1]?.focus();
+      });
+
+      document.addEventListener('click', (e) => {
+        const t = e.target;
+        const naik = t.closest('[data-person-up]');
+        const turun = t.closest('[data-person-down]');
+        const hapus = t.closest('[data-person-del]');
+        if (naik || turun || hapus) {
+          const o = state.contributors.people;
+          if (naik) {
+            const i = Number(naik.dataset.personUp);
+            [o[i - 1], o[i]] = [o[i], o[i - 1]];
+          } else if (turun) {
+            const i = Number(turun.dataset.personDown);
+            [o[i + 1], o[i]] = [o[i], o[i + 1]];
+          } else {
+            o.splice(Number(hapus.dataset.personDel), 1);
+          }
+          renderPeople();
+        }
+      });
+
+      $('#save-people-btn')?.addEventListener('click', async () => {
+        // Buang baris yang benar-benar kosong supaya tidak tersimpan nama hampa.
+        const bersih = {
+          ...(state.contributors || {}),
+          people: (state.contributors?.people || []).filter((p) => String(p.name || '').trim()),
+        };
+        const btn = $('#save-people-btn');
+        btn.disabled = true;
+        try {
+          await api('save-contributors', bersih);
+          toast('Daftar kontributor tersimpan. Situs sedang dibangun ulang.');
+          await loadContent();
+        } catch (ex) {
+          toast(ex.message, true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      /* ═══════════════════════════════════════════════════════════
+         SURAT DARI REDAKSI — bagian Pengaturan.
+         Foto bersifat opsional; dikosongkan = kolom foto tidak dirender.
+         ═══════════════════════════════════════════════════════════ */
+      const EN_FIELDS = [
+        ['eyebrow', 'Label kecil'],
+        ['edition', 'Keterangan edisi'],
+        ['titleLead', 'Judul — bagian biasa'],
+        ['titleEm', 'Judul — bagian miring'],
+        ['titleTail', 'Judul — penutup'],
+        ['signature', 'Tanda tangan'],
+        ['linkText', 'Teks tautan'],
+        ['linkHref', 'Alamat tautan'],
+        ['photo', 'Alamat foto (kosongkan untuk menyembunyikan foto)'],
+        ['photoName', 'Nama pada keterangan foto'],
+        ['photoRole', 'Jabatan pada keterangan foto'],
+      ];
+
+      function renderEditorNote() {
+        const en = state.settings.editorNote || {};
+        const kotak = $('#editor-note-fields');
+        if (!kotak) return;
+        const paragraf = Array.isArray(en.paragraphs) ? en.paragraphs.join('\n\n') : '';
+        kotak.innerHTML =
+          EN_FIELDS.map(
+            ([k, label]) => `
+          <label class="fld">
+            <span class="fld__label">${label}</span>
+            <input class="inp" data-en="${k}" value="${esc(en[k] || '')}" />
+          </label>`
+          ).join('') +
+          `
+          <label class="fld" style="grid-column:1/-1">
+            <span class="fld__label">Isi surat <span class="fld__hint">pisahkan paragraf dengan satu baris kosong</span></span>
+            <textarea class="inp inp--area" rows="6" id="en-paragraphs">${esc(paragraf)}</textarea>
+          </label>
+          <label class="fld fld--check" style="grid-column:1/-1">
+            <input type="checkbox" id="en-enabled" ${en.enabled !== false ? 'checked' : ''} />
+            <span>Tampilkan bagian ini di beranda</span>
+          </label>`;
+      }
+
+      // Isi surat (paragraf) disimpan ke state saat diketik.
+      document.addEventListener('input', (e) => {
+        if (e.target.id !== 'en-paragraphs') return;
+        state.settings.editorNote = state.settings.editorNote || {};
+        state.settings.editorNote.paragraphs = e.target.value
+          .split(/\n\s*\n/)
+          .map((t) => t.trim())
+          .filter(Boolean);
+      });
+
       function renderSettings() {
         const site = state.settings.site || {};
         $('#site-fields').innerHTML = SITE_FIELDS.map(
@@ -2394,6 +3250,21 @@ const SITE = 'Swara Bestari';
           const i = Number(el.dataset.rub);
           if (settings.rubrik[i]) settings.rubrik[i][el.dataset.field] = el.value;
         });
+
+        /* Surat dari Redaksi: bidang teks + paragraf + sakelar tampil. */
+        settings.editorNote = settings.editorNote || {};
+        $$('[data-en]').forEach((el) => {
+          settings.editorNote[el.dataset.en] = el.value;
+        });
+        const paragrafEl = $('#en-paragraphs');
+        if (paragrafEl) {
+          settings.editorNote.paragraphs = paragrafEl.value
+            .split(/\n\s*\n/)
+            .map((t) => t.trim())
+            .filter(Boolean);
+        }
+        const aktifEl = $('#en-enabled');
+        if (aktifEl) settings.editorNote.enabled = aktifEl.checked;
 
         const btn = $('#save-settings-btn');
         btn.disabled = true;
