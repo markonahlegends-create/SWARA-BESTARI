@@ -110,21 +110,18 @@
     }
   ],
   "editorNote": {
-    "enabled": true,
+    "enabled": false,
     "eyebrow": "Surat dari Redaksi",
-    "edition": "Edisi No. 84",
-    "titleLead": "Tentang hal-hal yang",
-    "titleEm": "bertahan",
-    "titleTail": "meski tak diminta.",
-    "paragraphs": [
-      "Edisi ini disusun di antara dua kepulangan: seorang pencatat arsip yang menemukan kembali rel kereta yang tak lagi dilayani, dan seorang penenun yang menyimpan motif terakhir di ujung jarinya.",
-      "Kami tidak sedang meromantisasi kepunahan. Kami hanya menolak menyebutnya selesai. Selama masih ada yang menulis, memotret, menenun, atau sekadar mengingat—selama itu pula ada yang bisa diperiksa ulang, dibantah, dan diturunkan ke generasi berikutnya."
-    ],
-    "signature": "— Saraswati",
-    "linkText": "Baca surat lengkap",
-    "linkHref": "/tentang",
+    "edition": "",
+    "titleLead": "",
+    "titleEm": "",
+    "titleTail": "",
+    "paragraphs": [],
+    "signature": "",
+    "linkText": "",
+    "linkHref": "",
     "photo": "",
-    "photoName": "Saraswati Dewi",
-    "photoRole": "Pemimpin Redaksi"
+    "photoName": "",
+    "photoRole": ""
   }
 }

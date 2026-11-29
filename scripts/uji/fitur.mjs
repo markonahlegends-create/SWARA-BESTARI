@@ -26,8 +26,12 @@ const r=await ALL({request:new Request('http://x/api/admin?action=content',{head
 const isi=await r.json();
 cek('Konten memuat podcast', !!isi.podcast);
 cek('Konten memuat kontributor', !!isi.contributors);
-cek('Video mulai kosong', (isi.podcast.videos||[]).length===0);
-cek('Kontributor mulai kosong', (isi.contributors.people||[]).length===0);
+// Jumlah awal dibaca dari data repo — redaksi boleh saja sudah menambah
+// video/penulis sungguhan tanpa membuat uji ini merah.
+const awalVideo = (JSON.parse(fs.readFileSync(path.join(AKAR,'src/data/content/podcast.json'),'utf8')).videos||[]).length;
+const awalPeople = (JSON.parse(fs.readFileSync(path.join(AKAR,'src/data/content/contributors.json'),'utf8')).people||[]).length;
+cek('Daftar video terbaca', Array.isArray(isi.podcast.videos), `awal ${awalVideo}`);
+cek('Daftar kontributor terbaca', Array.isArray(isi.contributors.people), `awal ${awalPeople}`);
 
 // ── Simpan video ──
 const sv=await post('save-podcast',{eyebrow:'Tonton',headingLead:'Suara dari',headingEm:'Balik Halaman',intro:'Uji',
@@ -35,7 +39,7 @@ const sv=await post('save-podcast',{eyebrow:'Tonton',headingLead:'Suara dari',he
           {url:'',title:'baris kosong'}]});
 cek('Simpan video diterima', sv.s===200, `status=${sv.s}`);
 const pj=JSON.parse(fs.readFileSync(path.join(F,'podcast.json'),'utf8'));
-cek('Video tersimpan 1 (baris kosong dibuang)', pj.videos.length===1, `${pj.videos.length}`);
+cek('Video tersimpan (baris kosong dibuang)', pj.videos.length===1, `${pj.videos.length}`);
 cek('Judul video tersimpan', pj.videos[0].title==='Episode satu');
 cek('Kepala halaman tersimpan', pj.headingLead==='Suara dari');
 
@@ -44,7 +48,7 @@ const sp=await post('save-contributors',{eyebrow:'Di Balik Halaman',titleLead:'M
   people:[{name:'Saraswati Dewi',role:'Pemimpin Redaksi',field:'Esai',initials:'sd'},{name:'',role:'kosong'}]});
 cek('Simpan kontributor diterima', sp.s===200);
 const cj=JSON.parse(fs.readFileSync(path.join(F,'contributors.json'),'utf8'));
-cek('Kontributor tersimpan 1 (tanpa nama dibuang)', cj.people.length===1, `${cj.people.length}`);
+cek('Kontributor tersimpan (tanpa nama dibuang)', cj.people.length===1, `${cj.people.length}`);
 cek('Inisial jadi huruf besar', cj.people[0].initials==='SD', cj.people[0].initials);
 
 // ── Surat redaksi tersimpan lewat save-settings ──

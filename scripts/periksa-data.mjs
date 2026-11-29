@@ -43,7 +43,10 @@ if (artikel !== null) {
     galat.push('articles.json harus berupa larik (array) artikel.');
   } else {
     const slugTerlihat = new Map();
-    const TIPE = new Set(['p', 'h2', 'quote']);
+    // Jenis blok yang dikenal ArticleBody / richtext.js. Artikel lama memakai
+    // sebagian saja; artikel baru menyimpan HTML, jadi daftar ini untuk
+    // memeriksa sisa data lama dan hasil impor.
+    const TIPE = new Set(['p', 'h2', 'h3', 'quote', 'ul', 'ol', 'img', 'video', 'btn', 'hr']);
 
     artikel.forEach((a, i) => {
       const label = `Artikel #${i + 1}${a?.title ? ` (“${a.title}”)` : ''}`;
@@ -83,16 +86,40 @@ if (artikel !== null) {
         }
       }
 
-      if (!Array.isArray(a.body) || a.body.length === 0) {
+      /* Artikel bisa datang dalam dua bentuk:
+         • lama — `body` berupa larik blok (p/h2/h3/quote/ul/ol/img/…)
+         • baru — `bodyHtml` satu dokumen HTML dari editor satu kolom
+         Keduanya sah. Yang tidak boleh: keduanya kosong. */
+      const punyaBlok = Array.isArray(a.body) && a.body.length > 0;
+      const punyaHtml = typeof a.bodyHtml === 'string' && a.bodyHtml.trim().length > 0;
+
+      if (!punyaBlok && !punyaHtml) {
         galat.push(`${label}: isi tulisan kosong.`);
-      } else {
+      }
+
+      if (punyaBlok) {
         a.body.forEach((b, j) => {
           if (!b || !TIPE.has(b.type)) {
-            galat.push(`${label}: blok #${j + 1} bertipe "${b?.type ?? '?'}" (harus p, h2, atau quote).`);
-          } else if (!String(b.text ?? '').trim()) {
+            galat.push(
+              `${label}: blok #${j + 1} bertipe "${b?.type ?? '?'}" (harus salah satu: ${[...TIPE].join(', ')}).`
+            );
+          } else if (!String(b.text ?? '').trim() && !['img', 'video', 'hr'].includes(b.type)) {
             galat.push(`${label}: blok #${j + 1} tidak punya teks.`);
           }
         });
+      }
+
+      if (punyaHtml) {
+        // Hal-hal yang tidak boleh lolos ke halaman artikel.
+        if (/<script/i.test(a.bodyHtml)) {
+          galat.push(`${label}: bodyHtml mengandung <script> — harus dibersihkan sebelum disimpan.`);
+        }
+        if (/\son\w+\s*=/i.test(a.bodyHtml)) {
+          galat.push(`${label}: bodyHtml mengandung atribut kejadian (on…) — harus dibersihkan.`);
+        }
+        if (/javascript:/i.test(a.bodyHtml)) {
+          galat.push(`${label}: bodyHtml mengandung tautan javascript: — harus dibersihkan.`);
+        }
       }
 
       if (a.reading !== undefined && !(Number(a.reading) >= 1)) {

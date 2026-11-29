@@ -55,6 +55,11 @@ const kirim = async (action, body) => {
   return { status: r.status, data: await r.json().catch(() => ({})) };
 };
 const artikelTersimpan = () => JSON.parse(fs.readFileSync(path.join(FOLDER, 'articles.json'), 'utf8'));
+// Jumlah artikel asli dihitung dari sumbernya, bukan ditulis mati — supaya
+// uji ini tidak gagal setiap kali redaksi menambah artikel sungguhan.
+// (Folder stub baru terisi setelah ada penyimpanan pertama, jadi dibaca dari
+// berkas repo.)
+const JUMLAH_AWAL = bacaJson('articles.json').length;
 
 /* ── CREATE ────────────────────────────────────────────────── */
 const c = await kirim('save-article', {
@@ -104,14 +109,14 @@ cek('Ubah artikel: rubrik berubah', ubah?.rubrik === 'seni');
 cek('Ubah artikel: isi berubah', ubah?.body?.[0]?.text === 'Paragraf yang sudah diubah.');
 cek('Ubah artikel: unggulan bisa dimatikan', ubah?.feature === false);
 cek('Ubah artikel: tidak menduplikasi', arr.filter((a) => a.slug === 'uji-tambah').length === 1);
-cek('Ubah artikel: jumlah tetap', arr.length === 3, `${arr.length} artikel`);
+cek('Ubah artikel: jumlah tetap', arr.length === JUMLAH_AWAL + 2, `${arr.length} artikel (awal ${JUMLAH_AWAL})`);
 
 /* ── DELETE ────────────────────────────────────────────────── */
 const hapus = await kirim('delete-article', { slug: 'uji-tambah' });
 cek('Hapus artikel: server menerima', hapus.status === 200, `status=${hapus.status}`);
 arr = artikelTersimpan();
 cek('Hapus artikel: hilang dari data', !arr.some((a) => a.slug === 'uji-tambah'));
-cek('Hapus artikel: artikel lain aman', arr.length === 2, `sisa=${arr.length}`);
+cek('Hapus artikel: artikel lain aman', arr.length === JUMLAH_AWAL + 1, `sisa=${arr.length} (awal ${JUMLAH_AWAL})`);
 
 const hapusLagi = await kirim('delete-article', { slug: 'uji-tambah' });
 cek('Hapus artikel: yang tak ada → 404', hapusLagi.status === 404, `status=${hapusLagi.status}`);
