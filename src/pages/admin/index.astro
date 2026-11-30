@@ -3132,7 +3132,14 @@ const SITE = 'Swara Bestari';
            disarankan supaya admin tidak perlu menebak dimensi. */
         $('#adfill-rows').innerHTML = Object.entries(state.ads.adSlots || {})
           .map(([key, s]) => {
-            const aktif = Boolean(s.active && String(s.image || '').trim());
+            /* BUG: dulu `aktif` = active && ada gambar. Akibatnya slot yang
+               gambarnya sudah diunggah tetapi sakelarnya belum dinyalakan
+               tetap tampil "Kosong" — admin tidak bisa membedakan slot
+               yang belum diisi dari slot yang siap tayang. Sakelar kini
+               mengikuti `s.active` apa adanya. */
+            const aktif = Boolean(s.active);
+            const siapTayang =
+              aktif && Boolean(String(s.image || '').trim()) && Boolean(String(s.href || '').trim());
             return `
           <div class="adcard" data-slot-card="${key}">
             <div class="adcard__head">
@@ -3142,7 +3149,7 @@ const SITE = 'Swara Bestari';
               </div>
               <label class="adcard__switch">
                 <input type="checkbox" data-ad-active="${key}" ${aktif ? 'checked' : ''} />
-                <span>${aktif ? 'Tayang' : 'Kosong'}</span>
+                <span>${!aktif ? 'Kosong' : siapTayang ? 'Tayang' : 'Belum lengkap'}</span>
               </label>
             </div>
 
@@ -3244,6 +3251,25 @@ const SITE = 'Swara Bestari';
           const aktifBox = kartu.querySelector(`[data-ad-active="${key}"]`);
           slot.active = Boolean(aktifBox?.checked);
         });
+
+        /* Label status mengikuti sakelar saat diklik. Tanpa ini, teksnya
+           tetap "Kosong" walau sakelar sudah dinyalakan — admin mengira
+           iklannya tidak tersimpan padahal hanya labelnya yang basi. */
+        $('[data-ad-active]') &&
+          document.addEventListener('change', (e) => {
+            const kotak = e.target.closest?.('[data-ad-active]');
+            if (!kotak) return;
+            const kartu = kotak.closest('[data-slot-card]');
+            const label = kotak.closest('.adcard__switch')?.querySelector('span');
+            if (!label) return;
+            const gambar = String(kartu?.querySelector('[data-ad-image]')?.value || '').trim();
+            const tautan = String(kartu?.querySelector('[data-ad-href]')?.value || '').trim();
+            label.textContent = !kotak.checked
+              ? 'Kosong'
+              : gambar && tautan
+                ? 'Tayang'
+                : 'Belum lengkap';
+          });
 
         // Tolak slot yang sudah diaktifkan tetapi belum lengkap — lebih baik
         // memberi tahu sekarang daripada menayangkan kotak "Tersedia" tanpa sebab.

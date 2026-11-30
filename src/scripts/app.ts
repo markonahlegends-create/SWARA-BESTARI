@@ -363,3 +363,63 @@ aman('hemat-daya', () => {
     });
   });
 });
+
+/* ── 13. IKLAN: BINGKAI BACA (PERBESAR) ────────────────────────
+   Banner lebar (970 × 250, 970 × 90) tampil utuh selebar kolom di
+   ponsel. Teksnya baru terbaca setelah diperbesar, jadi ada tombol
+   "Perbesar" yang membuka bingkai baca.
+
+   Peramban modern memakai atribut `popover` bawaan HTML — tanpa
+   JavaScript sama sekali. Peramban lama (Chrome < 114, Safari < 17,
+   Firefox < 125) mengabaikan atribut itu, sehingga tombolnya akan
+   diam saja bila tidak ditangani. Di sini:
+
+     • kelas `ada-popover` ditambahkan bila peramban mendukung, supaya
+       CSS bisa menyembunyikan tombol pada peramban yang tidak;
+     • bila tidak didukung, klik tombol membuka bingkai secara manual
+       (kelas .is-buka + tirai), dan Esc / klik tirai menutupnya.
+   ─────────────────────────────────────────────────────────── */
+aman('iklan-perbesar', () => {
+  const didukung =
+    typeof HTMLElement !== 'undefined' &&
+    Object.prototype.hasOwnProperty.call(HTMLElement.prototype, 'popover');
+  document.documentElement.classList.toggle('ada-popover', didukung);
+  if (didukung) return; // popover bawaan menangani semuanya
+
+  const tutupSemua = () => {
+    document.querySelectorAll<HTMLElement>('.ad__lb.is-buka').forEach((lb) => {
+      lb.classList.remove('is-buka');
+      const tirai = lb.querySelector<HTMLElement>('.ad__lbtirai');
+      if (tirai) tirai.hidden = true;
+    });
+    document.documentElement.classList.remove('lb-buka');
+  };
+
+  document.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+
+    const buka = target.closest<HTMLElement>('[data-zoom]');
+    if (buka) {
+      const id = buka.dataset.zoom;
+      const lb = id ? document.getElementById(id) : null;
+      if (!lb) return;
+      e.preventDefault();
+      document.querySelectorAll<HTMLElement>('.ad__lb.is-buka').forEach((lain) => {
+        if (lain !== lb) lain.classList.remove('is-buka');
+      });
+      lb.classList.add('is-buka');
+      const tirai = lb.querySelector<HTMLElement>('.ad__lbtirai');
+      if (tirai) tirai.hidden = false;
+      document.documentElement.classList.add('lb-buka');
+      return;
+    }
+
+    // Tombol tutup, tirai, atau tautan "Tutup" di dalam bingkai.
+    if (target.closest('[data-lb-tutup], .ad__lbtutup')) tutupSemua();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') tutupSemua();
+  });
+});

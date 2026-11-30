@@ -96,13 +96,34 @@ if (adaBuild) {
   cek('semua gambar iklan punya width & height', tanpaUkuran === 0, `${tanpaUkuran}/${total} tanpa ukuran`);
 }
 
-/* Petunjuk geser harus ada di halaman yang memuat slot kreatif lebar. */
-if (adaBuild) {
-  const iklanHtml = fs.readFileSync(path.join(AKAR, 'dist/client/iklan/index.html'), 'utf8');
-  cek('petunjuk geser tersedia di /iklan', iklanHtml.includes('ad__geser'));
+/* ══ Kreatif lebar di ponsel ══
+   Pendekatan "gulir mendatar" DIBUANG: banner yang terpotong di tengah
+   kata terlihat seperti gambar rusak (keluhan nyata). Penggantinya:
+   banner tampil UTUH selebar kolom, dengan tombol "Perbesar" yang
+   membuka bingkai baca seukuran layar. */
+{
   const slot = fs.readFileSync(path.join(AKAR, 'src/components/AdSlot.astro'), 'utf8');
-  cek('kreatif lebar punya min-width terbaca di ponsel', /min-width:\s*560px/.test(slot));
-  cek('wadah kreatif bisa digulir mendatar', /overflow-x:\s*auto/.test(slot));
+  cek('tidak ada lagi gulir mendatar pada kreatif', !/\.ad--lebar \.ad__creative \{[^}]*overflow-x:\s*auto/.test(slot));
+  cek('tidak ada lagi pemotongan min-width pada gambar', !/width:\s*var\(--ad-minw/.test(slot));
+  cek('tombol Perbesar ada', /class="ad__zoom"/.test(slot));
+  cek('bingkai baca memakai popover bawaan', /popover="auto"/.test(slot) && /popovertarget=/.test(slot));
+  cek('bingkai baca punya tombol tutup', /ad__lbtutup/.test(slot));
+  cek('tombol Perbesar disembunyikan di desktop', /@media \(min-width: 720px\)[\s\S]{0,120}ad__zoom \{ display: none/.test(slot));
+  cek('rasio kreatif dipakai sebagai patokan', /kreatifLebar/.test(slot) && /asliW \/ asliH >= 2\.5/.test(slot));
+
+  if (adaBuild) {
+    const iklanHtml = fs.readFileSync(path.join(AKAR, 'dist/client/iklan/index.html'), 'utf8');
+    const beranda = fs.readFileSync(path.join(AKAR, 'dist/client/index.html'), 'utf8');
+    cek('tombol Perbesar terender di /iklan', iklanHtml.includes('ad__zoom'));
+    cek('bingkai baca terender di beranda', beranda.includes('popover="auto"'));
+    /* Slot kotak (square) TIDAK boleh punya tombol Perbesar —
+       kreatifnya sudah cukup besar di ponsel. */
+    const iSq = beranda.indexOf('data-ad-slot="square"');
+    if (iSq > 0) {
+      const seg = beranda.slice(iSq, beranda.indexOf('</aside>', iSq));
+      cek('slot square tanpa tombol Perbesar', !seg.includes('ad__zoom'));
+    }
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -161,7 +182,10 @@ cek('rail demo tidak melebihi ponsel 320px', /\.demo__col--rail\s*\{\s*max-width
 /* ── AdSlot: boleh menyusut di dalam grid/flex ── */
 const slotSrc = fs.readFileSync(path.join(AKAR, 'src/components/AdSlot.astro'), 'utf8');
 cek('AdSlot punya min-width: 0', /\.ad\s*\{[^}]*min-width:\s*0/.test(slotSrc));
-cek('kreatif punya max-width: 100%', /\.ad__creative\s*\{[^}]*max-width:\s*100%/.test(slotSrc));
+cek(
+  'kreatif dibatasi lebar slotnya (tidak meluber)',
+  /\.ad__creative\s*\{[^}]*max-width:\s*min\(100%, var\(--ad-w/.test(slotSrc)
+);
 
 /* ── tidak ada lagi daftar dimensi yang ditulis tangan ── */
 cek('AdSlot tidak lagi memakai IMG_SIZES', !slotSrc.includes('IMG_SIZES'));
@@ -194,6 +218,43 @@ for (const k of ['phoneHref', 'whatsapp', 'established', 'issn']) {
 }
 cek('editor navigasi utama ada', admin.includes("renderNav('#nav-fields'"));
 cek('editor navigasi tambahan ada', admin.includes("renderNav('#nav2-fields'"));
+
+/* ══ "Sudah ada 3 gambar banner, tapi live hanya 2 ══
+   Penyebabnya sakelar "Tayang" di panel Ruang Iklan. Dulu nilainya
+   dihitung `s.active && ada gambar`, sehingga slot yang gambarnya sudah
+   diunggah tetapi sakelarnya belum dinyalakan tetap tampil "Kosong" —
+   dan admin tidak punya cara melihat bahwa slot itu sebenarnya siap. */
+cek(
+  'sakelar Tayang mengikuti s.active apa adanya',
+  /const aktif = Boolean\(s\.active\);/.test(admin)
+);
+cek(
+  'status "Belum lengkap" dibedakan dari "Kosong"',
+  /siapTayang \? 'Tayang' : 'Belum lengkap'/.test(admin)
+);
+cek(
+  'label sakelar diperbarui saat diklik',
+  /data-ad-active[\s\S]{0,900}label\.textContent = !kotak\.checked/.test(admin)
+);
+
+/* Setiap slot yang gambarnya terisi harus benar-benar tayang — kalau
+   admin mengunggah gambar, slotnya tidak boleh tertinggal mati. */
+{
+  const ads = JSON.parse(fs.readFileSync(path.join(AKAR, 'src/data/content/ads.json'), 'utf8'));
+  const bermasalah = Object.entries(ads.adSlots).filter(
+    ([, v]) => String(v.image || '').trim() && !v.active
+  );
+  cek(
+    'tidak ada slot bergambar yang tertinggal mati',
+    bermasalah.length === 0,
+    bermasalah.map(([k]) => k).join(', ') || 'bersih'
+  );
+  const aktif = Object.entries(ads.adSlots).filter(([, v]) => v.active);
+  cek('jumlah slot tayang sesuai harapan (3)', aktif.length === 3, String(aktif.map(([k]) => k)));
+  for (const [k, v] of aktif) {
+    cek(`slot ${k} lengkap (gambar + tautan)`, Boolean(v.image && v.href) && fs.existsSync(path.join(AKAR, 'public', String(v.image).replace(/^\//, ''))));
+  }
+}
 
 /* Gagal simpan tidak boleh menghapus isian. */
 cek(
