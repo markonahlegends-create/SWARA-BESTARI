@@ -16,6 +16,7 @@ import Manifesto from '../components/Manifesto.astro';
 import KronikBand from '../components/KronikBand.astro';
 import { site, rubrikBySlug } from '../data/site.js';
 import { articles, latest, byRubrik, formatDate, shortDate } from '../data/articles.js';
+import { lebar, tinggi } from '../data/dimensi-gambar.mjs';
 
 /* ─────────────────────────────────────────────────────────────
    Beranda TIDAK BOLEH mengunci slug tertentu.
@@ -49,9 +50,10 @@ const seni = byRubrik('seni').sort((a, b) => new Date(b.date) - new Date(a.date)
 const diskursus = byRubrik('diskursus').sort((a, b) => new Date(b.date) - new Date(a.date));
 const ticker = latest.slice(0, 6);
 // Dimensi intrinsik gambar: mencegah layout shift saat gambar dimuat.
-const IMG_SIZES: Record<string, [number, number]> = {'art-gallery.jpg':[1400,939],'cover-current.jpg':[900,1117],'diskursus-forum.jpg':[1400,939],'esai-library.jpg':[1000,1241],'hero-kronik.jpg':[1800,1005],'humaniora-hands.jpg':[1400,939],'jejak-archive.jpg':[1400,939],'khazanah-temple.jpg':[1600,1073],'poet-portrait.jpg':[900,1117],'seni-brush.jpg':[1400,939]};
-const imgW = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[0];
-const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1];
+// Dimensi dibaca dari berkas gambar itu sendiri, bukan dari daftar yang
+// ditulis tangan — daftar lama tidak mengenal gambar yang baru diunggah.
+const imgW = (src: string) => lebar(src);
+const imgH = (src: string) => tinggi(src);
 ---
 
 <Base title={site.name} description={site.description} image="/og/beranda.jpg">

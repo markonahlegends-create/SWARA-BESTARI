@@ -564,6 +564,8 @@ const audiens = [
 
   @media (max-width: 640px) {
     .buk__donat { justify-content: center; }
+    /* Kolom kanan demo selebar 300px + gutter melebihi ponsel 320px. */
+    .demo__col--rail { max-width: 100%; }
     .buk__donat svg { width: 124px; height: 124px; }
     .buk__legenda li { font-size: 0.72rem; }
   }
@@ -928,7 +930,11 @@ const audiens = [
     .pk__grid, .demo__three, .pr__inner, .ctakt__inner { grid-template-columns: 1fr; }
     .demo__split { grid-template-columns: 1fr; }
     .demo__col--rail { justify-self: start; }
+    /* Empat kolom menjadi tiga. Header WAJIB ikut berubah — dulu hanya
+       barisnya yang diubah, sehingga judul "Penempatan" tetap tampil
+       sementara isinya disembunyikan: tabel jadi tidak sejajar. */
     .fm__tr { grid-template-columns: 1fr 0.9fr 1.1fr; }
+    .fm__tr--head span:nth-child(4),
     .fm__place { display: none; }
   }
   @media (max-width: 560px) {

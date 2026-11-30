@@ -4,6 +4,7 @@
  * Untuk iklan asli: kirim prop `image`, `href`, `brand`, `headline`.
  */
 import { adSlots } from '../data/ads.js';
+import { lebar, tinggi } from '../data/dimensi-gambar.mjs';
 
 interface Props {
   format?: 'billboard' | 'leaderboard' | 'halfpage' | 'square' | 'strip' | 'skyscraper' | 'compact' | 'native';
@@ -53,10 +54,14 @@ const sizes = {
   compact: '320 × 220',
   native: 'Native',
 };
-// Dimensi intrinsik gambar: mencegah layout shift saat gambar dimuat.
-const IMG_SIZES: Record<string, [number, number]> = {'art-gallery.jpg':[1400,939],'cover-current.jpg':[900,1117],'diskursus-forum.jpg':[1400,939],'esai-library.jpg':[1000,1241],'hero-kronik.jpg':[1800,1005],'humaniora-hands.jpg':[1400,939],'jejak-archive.jpg':[1400,939],'khazanah-temple.jpg':[1600,1073],'poet-portrait.jpg':[900,1117],'seni-brush.jpg':[1400,939]};
-const imgW = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[0];
-const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1];
+// Dimensi intrinsik dibaca langsung dari berkas gambarnya (lihat
+// src/data/dimensi-gambar.mjs). Dulu daftarnya ditulis tangan, sehingga
+// setiap gambar iklan BARU yang diunggah admin tidak dikenali: atribut
+// width/height hilang, peramban tidak tahu rasionya, dan di ponsel
+// berjaringan lambat wadahnya sempat setinggi nol — iklan terlihat
+// "tidak muncul". Sekarang ukuran selalu ikut berkasnya.
+const imgW = (src: string) => lebar(src);
+const imgH = (src: string) => tinggi(src);
 ---
 
 <aside
@@ -87,6 +92,7 @@ const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1]
         </span>
       )}
     </a>
+    <span class="ad__geser" aria-hidden="true">Geser untuk melihat seluruh iklan →</span>
   ) : (
     <div class="ad__empty">
       <div class="ad__frame">
@@ -107,6 +113,11 @@ const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1]
   .ad {
     position: relative;
     font-family: var(--sans);
+    /* Di dalam grid/flex, elemen tanpa min-width:0 menolak menyusut di
+       bawah lebar isinya — inilah yang membuat slot iklan melebar keluar
+       layar pada ponsel sempit. */
+    min-width: 0;
+    max-width: 100%;
   }
 
   .ad__label {
@@ -242,6 +253,7 @@ const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1]
     display: block;
     overflow: hidden;
     border: 1px solid var(--line);
+    max-width: 100%;
   }
   /* Kreatif dibatasi selebar ukuran slot aslinya, lalu dipusatkan. Tanpa
      batas ini, gambar 970 × 250 ikut melar selebar kontainer (di desktop
@@ -256,9 +268,51 @@ const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1]
   .ad__creative img {
     width: 100%;
     height: auto;
+    /* backgroundColor mencegah kedipan putih di antara gambar dan bingkai
+       saat gambar dimuat di ponsel. */
+    background: var(--paper-2);
     transition: transform 1.2s var(--ease-out);
   }
   .ad__creative:hover img { transform: scale(1.03); }
+
+  /* ══ Ponsel: kreatif lebar harus tetap terbaca ══
+     Billboard 970 × 250 dan strip 970 × 90 berisi teks yang dirancang
+     untuk lebar desktop. Bila gambar itu sekadar dikecilkan mengikuti
+     lebar layar (360 px), tingginya menyusut jadi ~80 px dan seluruh
+     tulisan menjadi ~5 px — praktis tidak terbaca, dan banyak pembaca
+     mengira gambarnya "tidak muncul".
+
+     Solusinya: di bawah 720 px, kreatif lebar boleh digulir mendatar
+     pada ukuran yang masih terbaca (min 560 px). Ada petunjuk "geser"
+     supaya tidak terlihat seperti gambar yang terpotong. */
+  @media (max-width: 720px) {
+    .ad--billboard .ad__creative,
+    .ad--leaderboard .ad__creative,
+    .ad--strip .ad__creative {
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch;
+      /* Ruang tipis di bawah supaya bilah gulir tidak menutupi gambar. */
+      padding-bottom: 3px;
+    }
+    .ad--billboard .ad__creative img,
+    .ad--leaderboard .ad__creative img,
+    .ad--strip .ad__creative img {
+      width: auto;
+      min-width: 560px;
+      max-width: none;
+    }
+    .ad--leaderboard .ad__creative img,
+    .ad--strip .ad__creative img { min-width: 520px; }
+    /* Petunjuk geser — HANYA pada slot yang memang bisa digeser.
+       Slot kotak (square/compact/halfpage/skyscraper) tidak digulir,
+       jadi tidak boleh memasang petunjuk ini. */
+    .ad--filled.ad--billboard .ad__geser,
+    .ad--filled.ad--leaderboard .ad__geser,
+    .ad--filled.ad--strip .ad__geser { display: flex; }
+  }
+  /* Di layar lebar petunjuk ini tidak perlu. */
+  .ad__geser { display: none; }
   .ad__copy {
     display: block;
     padding: 0.8rem 1rem;
@@ -275,6 +329,17 @@ const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1]
     font-family: var(--serif-body);
     font-size: 0.95rem;
     color: var(--ink);
+  }
+
+  /* Petunjuk geser untuk kreatif lebar di ponsel. */
+  .ad__geser {
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: 0.35rem;
+    font-size: 0.55rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted-2);
   }
 
   /* ── native ── */
