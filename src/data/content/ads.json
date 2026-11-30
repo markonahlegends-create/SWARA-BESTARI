@@ -50,10 +50,10 @@
       "note": "Modular, tersedia di sidebar dan dalam artikel.",
       "slot": "sb-square-1",
       "active": false,
-      "image": "",
-      "href": "",
-      "brand": "",
-      "headline": "",
+      "image": "/img/iklan-square-promo-cilegon-enggih-gs913.jpg",
+      "href": "https://cilegon-enggih.vercel.app/",
+      "brand": "CILEGON ENGGIH",
+      "headline": "PROMO AKHIR TAHUN",
       "label": "Kotak dalam artikel"
     },
     "strip": {
