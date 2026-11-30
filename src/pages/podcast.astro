@@ -369,6 +369,15 @@ const adaVideo = videos.length > 0;
   }
   .pvm__x:hover { background: rgba(20, 18, 15, 0.95); border-color: var(--gold-300); color: var(--gold-300); }
 
+  /* Daftar video + panel samping: dua kolom hanya layak di layar lebar.
+     Tanpa breakpoint ini, di ponsel 360px kolom kanan tinggal ~138px —
+     judul video dan tautan pendukung terpotong menjadi satu kata per
+     baris. Ambang 1000px dipilih karena di bawah itu daftar video sudah
+     terlalu sempit untuk dua kolom. */
+  @media (max-width: 1000px) {
+    .pgrid { grid-template-columns: 1fr; }
+  }
+
   /* Ponsel tegak: padding dikecilkan agar video memakai hampir seluruh
      lebar layar, tetapi ruang tombol tutup tetap disisakan. */
   @media (max-width: 640px) {

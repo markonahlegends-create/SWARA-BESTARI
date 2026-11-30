@@ -527,6 +527,22 @@ const SITE = 'Swara Bestari';
 
           <div class="panel">
             <div class="panel__h">
+              <h2 class="panel__t">Navigasi utama</h2>
+              <span class="panel__meta">Menu di kepala situs</span>
+            </div>
+            <div id="nav-fields"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel__h">
+              <h2 class="panel__t">Navigasi tambahan</h2>
+              <span class="panel__meta">Menu kecil di bawah kepala</span>
+            </div>
+            <div id="nav2-fields"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel__h">
               <h2 class="panel__t">Rubrik</h2>
               <span class="panel__meta">Tagline & deskripsi</span>
             </div>
@@ -858,7 +874,7 @@ const SITE = 'Swara Bestari';
       }
 
       /* ══ Kerangka ══ */
-      .app { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
+      .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
       .side {
         position: sticky;
         top: 0;
@@ -952,7 +968,7 @@ const SITE = 'Swara Bestari';
       }
       .side__link:hover { color: #e1c577; }
 
-      .main { padding: clamp(1.5rem, 3vw, 2.75rem); max-width: 1280px; }
+      .main { padding: clamp(1.5rem, 3vw, 2.75rem); max-width: 1280px; min-width: 0; }
 
       /* ══ Kepala tampilan ══ */
       .vh {
@@ -1040,6 +1056,8 @@ const SITE = 'Swara Bestari';
         border-radius: 3px;
         padding: 1.25rem 1.35rem 1.4rem;
         margin-bottom: 1.25rem;
+        /* Panel tidak boleh melebar mengikuti isinya; isi yang menyesuaikan. */
+        min-width: 0;
       }
       .panel--note { background: #fbf7ee; border-style: dashed; }
       .panel--note p { margin: 0; color: var(--ink-soft); font-size: 0.88rem; max-width: 78ch; }
@@ -1070,11 +1088,22 @@ const SITE = 'Swara Bestari';
       .panel__link:hover { text-decoration: underline; }
 
       .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+      /* ══ Grid isian Pengaturan ══
+         Dulu `auto-fit/minmax`: jumlah kolom ikut BANYAKNYA isian, jadi
+         tiap panel punya lebar bidang berbeda — itulah yang dilaporkan
+         sebagai "tampilan acak". Lebar bidang kini dipatok sama di semua
+         panel pada setiap ukuran layar. min(100%, …) menjaga kolom tidak
+         pernah lebih lebar dari panelnya sendiri (ponsel 320px). */
       .mini-grid {
         display: grid;
-        /* 240px agar placeholder panjang tidak terpotong di tengah kata. */
-        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        grid-template-columns: 1fr;
         gap: 1rem;
+      }
+      @media (min-width: 520px) {
+        .mini-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (min-width: 1040px) {
+        .mini-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       }
       /* Field deskripsi butuh lebar penuh — isinya kalimat panjang. */
       .mini-grid .fld--wide { grid-column: 1 / -1; }
@@ -1306,6 +1335,11 @@ const SITE = 'Swara Bestari';
         .std__wrap { justify-content: center; }
       }
       @media (max-width: 560px) {
+        /* Tabel dengan empat kolom isian tidak mungkin terbaca di ponsel;
+           panel memberi jalan gulir mendatar yang jelas, bukan memaksa
+           halaman ikut bergeser. */
+        .tblwrap { -webkit-overflow-scrolling: touch; }
+        .tbl { min-width: 560px; }
         .stv__kpi { grid-template-columns: 1fr; }
         .stv__tab { padding: 0.4rem 0.55rem; font-size: 0.7rem; }
         .std { width: 130px; height: 130px; }
@@ -1417,6 +1451,13 @@ const SITE = 'Swara Bestari';
       .inp--search { width: 200px; }
       .inp--cell { padding: 0.32rem 0.45rem; font-size: 0.82rem; min-width: 90px; }
       .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.9rem; }
+      /* Pada grid tiga kolom, bidang ini memesan dua kolom (rapi). Begitu
+         .row3 menjadi satu kolom di ponsel, pesanan itu harus dilepas —
+         kalau tidak, bidang meluber keluar kartu. */
+      .row3 .fld--span2 { grid-column: span 2; }
+      @media (max-width: 720px) {
+        .row3 .fld--span2 { grid-column: 1 / -1; }
+      }
       .imgrow { display: flex; gap: 0.5rem; }
       .imgrow .inp { flex: 1; }
       .btn--sm { padding: 0.5rem 0.8rem; font-size: 0.78rem; white-space: nowrap; }
@@ -3132,7 +3173,7 @@ const SITE = 'Swara Bestari';
                     <span class="fld__label">Nama pemasang</span>
                     <input class="inp" data-ad-brand="${key}" value="${esc(s.brand || '')}" placeholder="Nama merek" />
                   </label>
-                  <label class="fld" style="grid-column:span 2">
+                  <label class="fld fld--span2">
                     <span class="fld__label">Kalimat iklan <span class="fld__hint">tampil di bawah gambar</span></span>
                     <input class="inp" data-ad-headline="${key}" value="${esc(s.headline || '')}" placeholder="Promo akhir tahun" />
                   </label>
@@ -3559,13 +3600,20 @@ const SITE = 'Swara Bestari';
       });
 
       /* ══ Pengaturan ══ */
+      /* Bidang identitas situs. Sebelumnya hanya enam yang bisa diedit;
+         phoneHref, whatsapp, established, dan issn hanya bisa diubah
+         dengan menyunting settings.json langsung. */
       const SITE_FIELDS = [
         ['name', 'Nama majalah'],
         ['tagline', 'Tagline'],
         ['description', 'Deskripsi'],
-        ['phone', 'Telepon'],
+        ['phone', 'Telepon (yang tampil)'],
+        ['phoneHref', 'Nomor telepon untuk tautan', 'tel:+6281949935400'],
+        ['whatsapp', 'Tautan WhatsApp', 'https://wa.me/6281949935400'],
         ['email', 'Surel redaksi'],
         ['address', 'Alamat'],
+        ['established', 'Tahun berdiri'],
+        ['issn', 'ISSN'],
       ];
 
       /* ═══════════════════════════════════════════════════════════
@@ -3659,6 +3707,35 @@ const SITE = 'Swara Bestari';
       // Perubahan bidang ditampung dulu; tombol Simpan yang menulis ke server.
       document.addEventListener('input', (e) => {
         const el = e.target;
+        /* ── Pengaturan ────────────────────────────────────────────────
+           Sebelumnya, isian di halaman Pengaturan HANYA dibaca saat tombol
+           "Simpan" ditekan. Akibatnya tab lain yang dirender ulang
+           (artikel, iklan, statistik) tidak tahu isinya, dan bila admin
+           berpindah tab lalu kembali, isian terlihat "acak" — sebagian
+           hilang, sebagian kembali ke nilai lama. Sekarang setiap ketikan
+           langsung masuk ke state, sama seperti panel lain. */
+        if (el.dataset?.site !== undefined) {
+          state.settings.site = state.settings.site || {};
+          state.settings.site[el.dataset.site] = el.value;
+          return;
+        }
+        if (el.dataset?.nav !== undefined) {
+          const daftar = state.settings[el.dataset.nav];
+          const n = daftar?.[Number(el.dataset.i)];
+          if (n && el.dataset.field) n[el.dataset.field] = el.value;
+          return;
+        }
+        if (el.dataset?.rub !== undefined) {
+          const i = Number(el.dataset.rub);
+          const r = state.settings.rubrik?.[i];
+          if (r && el.dataset.field) r[el.dataset.field] = el.value;
+          return;
+        }
+        if (el.dataset?.en !== undefined) {
+          state.settings.editorNote = state.settings.editorNote || {};
+          state.settings.editorNote[el.dataset.en] = el.value;
+          return;
+        }
         if (el.dataset?.vhead !== undefined) {
           state.podcast = state.podcast || {};
           state.podcast[el.dataset.vhead] = el.value;
@@ -3924,12 +4001,37 @@ const SITE = 'Swara Bestari';
       function renderSettings() {
         const site = state.settings.site || {};
         $('#site-fields').innerHTML = SITE_FIELDS.map(
-          ([k, label]) => `
+          ([k, label, contoh]) => `
           <label class="fld">
             <span class="fld__label">${label}</span>
-            <input class="inp" data-site="${k}" value="${esc(site[k] || '')}" />
+            <input class="inp" data-site="${k}" value="${esc(site[k] ?? '')}"
+              ${contoh ? `placeholder="${esc(contoh)}"` : ''} />
           </label>`
         ).join('');
+
+        /* Navigasi: dulu hanya bisa diubah lewat settings.json. Tanpa editor
+           ini, menambah halaman baru selalu berarti menyunting berkas. */
+        const renderNav = (wadah, daftar, kunci) => {
+          const el = $(wadah);
+          if (!el) return;
+          el.innerHTML = (daftar || [])
+            .map(
+              (n, i) => `
+          <div class="mini-grid" style="margin-bottom:.75rem">
+            <label class="fld">
+              <span class="fld__label">Teks menu ${i + 1}</span>
+              <input class="inp" data-nav="${kunci}" data-i="${i}" data-field="label" value="${esc(n.label || '')}" />
+            </label>
+            <label class="fld">
+              <span class="fld__label">Alamat</span>
+              <input class="inp" data-nav="${kunci}" data-i="${i}" data-field="href" value="${esc(n.href || '')}" placeholder="/arsip" />
+            </label>
+          </div>`
+            )
+            .join('');
+        };
+        renderNav('#nav-fields', state.settings.nav, 'nav');
+        renderNav('#nav2-fields', state.settings.secondaryNav, 'secondaryNav');
 
         $('#rubrik-fields').innerHTML = (state.settings.rubrik || [])
           .map(
@@ -3942,7 +4044,7 @@ const SITE = 'Swara Bestari';
               <span class="fld__label">${esc(r.name)} — tagline</span>
               <input class="inp" data-rub="${i}" data-field="tagline" value="${esc(r.tagline || '')}" />
             </label>
-            <label class="fld" style="grid-column:span 2">
+            <label class="fld" style="grid-column:1/-1">
               <span class="fld__label">${esc(r.name)} — deskripsi</span>
               <input class="inp" data-rub="${i}" data-field="description" value="${esc(r.description || '')}" />
             </label>
@@ -3955,6 +4057,11 @@ const SITE = 'Swara Bestari';
         const settings = salin(state.settings);
         $$('[data-site]').forEach((el) => {
           settings.site[el.dataset.site] = el.value;
+        });
+        $$('[data-nav]').forEach((el) => {
+          const daftar = settings[el.dataset.nav];
+          const n = daftar?.[Number(el.dataset.i)];
+          if (n && el.dataset.field) n[el.dataset.field] = el.value;
         });
         $$('[data-rub]').forEach((el) => {
           const i = Number(el.dataset.rub);
@@ -3983,7 +4090,10 @@ const SITE = 'Swara Bestari';
           toast('Pengaturan tersimpan.');
           await loadContent();
         } catch (e) {
-          toast(e.message, true);
+          /* Jangan panggil ulang renderAll() di sini: isian yang baru
+             diketik akan tertimpa nilai server yang lama dan admin
+             kehilangan pekerjaannya. Cukup beri tahu apa yang salah. */
+          toast(`${e.message} Isian Anda masih ada di layar — coba simpan lagi.`, true);
         } finally {
           btn.disabled = false;
         }
