@@ -62,16 +62,89 @@ const sizes = {
 // "tidak muncul". Sekarang ukuran selalu ikut berkasnya.
 const imgW = (src: string) => lebar(src);
 const imgH = (src: string) => tinggi(src);
+
+/* ══ Bentuk kreatif ══
+   Slot hanya menyebut UKURAN MAKSIMUM ("970 × 250"), sedangkan berkas
+   yang diunggah pemasang bisa berbentuk apa saja — 4:1 (banner web),
+   1:1, 4:5 (poster), 3:4. Dulu slot memaksa semua kreatif selebar
+   maksimumnya. Akibatnya poster tegak 887 × 1774 (rasio 0,5) dikecilkan
+   sampai selebar 300px, tingginya ikut mengecil jadi 600px, dan seluruh
+   tulisan di dalamnya menjadi ~4px — di ponsel terlihat seperti gambar
+   yang tidak muncul.
+   Sekarang bentuk kreatifnya dipakai sebagai patokan: rasio diambil dari
+   berkas, lebar/tinggi dihitung dari bentuk itu, lalu `--ad-w` dipakai
+   CSS sebagai batas maksimum. */
+const KOTAK: Record<string, [number, number]> = {
+  // ukuran slot nominal — hanya jaring pengaman bila dimensi tak terbaca
+  billboard: [970, 250],
+  leaderboard: [728, 90],
+  halfpage: [300, 600],
+  square: [300, 250],
+  strip: [970, 90],
+  skyscraper: [160, 600],
+  compact: [320, 220],
+  native: [600, 200],
+};
+const [nomW, nomH] = KOTAK[format] ?? [300, 250];
+const asliW = image ? imgW(image) : undefined;
+const asliH = image ? imgH(image) : undefined;
+
+/* Kreatif "lebar": rasio ≥ 2,5 (banner 970×250, strip 970×90). Hanya
+   bentuk ini yang diberi ukuran minimum + gulir mendatar di ponsel,
+   karena mengecilkannya sampai selebar layar membuat teksnya hilang. */
+const kreatifLebar = Boolean(asliW && asliH && asliW / asliH >= 2.5);
+
+/* Batas maksimum tata letak (px CSS) — bentuk kreatif, bukan slot.
+   Sisi terpanjang dibatasi setara ukuran slot supaya banner raksasa tidak
+   memenuhi layar, sedangkan massa gambar tetap utuh. */
+let batasW = nomW;
+let batasH = nomH;
+if (asliW && asliH) {
+  const skala = Math.min(nomW / asliW, nomH / asliH);
+  if (skala > 0) {
+    batasW = Math.round(asliW * skala);
+    batasH = Math.round(asliH * skala);
+  } else {
+    batasW = asliW; // lebih kecil dari ukuran slot: jangan diperbesar
+    batasH = asliH;
+  }
+}
+/* Di ponsel kreatif lebar butuh lebar minimum supaya teksnya terbaca.
+   Nilainya DIBATASI: pada banner 1600×400 (rasio 4:1), menampilkan
+   selebar 968px membuat tinggi 242px dan teks ~14px — jelas terbaca,
+   tetapi potongannya jadi sangat sedikit dan pembaca hanya melihat
+   seperempat gambar. Lebar 560px menghasilkan tinggi 140px dengan teks
+   ~8px: masih terbaca, dan sebagian besar isi banner tetap terlihat.
+   Batas atas 600px dipilih dari itu. */
+const minW = kreatifLebar
+  ? Math.min(600, Math.max(480, Math.round((batasH * asliW!) / asliH!)))
+  : 0;
+/* Nomor unik untuk pasangan tombol-perbesar ↔ bingkai-baca. Satu halaman
+   bisa memuat beberapa slot kreatif lebar sekaligus. */
+const lbId = `adlb-${format}-${Math.random().toString(36).slice(2, 7)}`;
 ---
 
 <aside
-  class:list={['ad', `ad--${format}`, `ad--${tone}`, className, { 'ad--filled': !!image }]}
+  class:list={[
+    'ad',
+    `ad--${format}`,
+    `ad--${tone}`,
+    className,
+    { 'ad--filled': !!image, 'ad--lebar': kreatifLebar },
+  ]}
   aria-label="Iklan"
   data-ad-slot={format}
+  style={`--ad-w:${batasW}px;--ad-h:${batasH}px;--ad-minw:${minW}px`}
 >
   <div class="ad__label">
     <span class="ad__tag">{label}</span>
-    <span class="ad__size">{sizes[format]}</span>
+    {/* Ukuran yang ditampilkan adalah ukuran slot yang SEDANG DIPAKAI,
+        bukan ukuran nominal format. Kreatif 1600 × 400 yang mengisi slot
+        970 × 250 tidak boleh dilabeli "970 × 250" — pembaca dan calon
+        pemasang akan mengira gambarnya salah ukuran. */}
+    <span class="ad__size">
+      {asliW && asliH ? `${asliW} × ${asliH}` : sizes[format]}
+    </span>
   </div>
 
   {image ? (
@@ -92,7 +165,6 @@ const imgH = (src: string) => tinggi(src);
         </span>
       )}
     </a>
-    <span class="ad__geser" aria-hidden="true">Geser untuk melihat seluruh iklan →</span>
   ) : (
     <div class="ad__empty">
       <div class="ad__frame">
@@ -107,6 +179,32 @@ const imgH = (src: string) => tinggi(src);
       </div>
     </div>
   )}
+
+{image && kreatifLebar && (
+      <>
+        <button type="button" class="ad__zoom" popovertarget={lbId} data-zoom={lbId}>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-4.3-4.3M11 8v6M8 11h6" />
+          </svg>
+          Perbesar
+        </button>
+        <div class="ad__lb" id={lbId} popover="auto" role="dialog" data-lb={lbId} aria-label={`Iklan ${brand || headline || ''} — ukuran penuh`}>
+          <button type="button" class="ad__lbtirai" data-lb-tutup={lbId} aria-label="Tutup iklan" hidden></button>
+          <div class="ad__lbhead">
+            <span>{brand || 'Iklan'} · {sizes[format]}</span>
+            <button type="button" class="ad__lbtutup" popovertarget={lbId} popovertargetaction="hide">Tutup ✕</button>
+          </div>
+          <img src={image} alt={headline ?? brand ?? 'Iklan'} width={imgW(image)} height={imgH(image)} loading="lazy" />
+          <p class="ad__lbfoot">
+            Geser atau gulir bila iklan lebih besar dari layar.{' '}
+            <a href={href} rel="sponsored noopener" target={/^https?:\/\//i.test(String(href)) ? '_blank' : undefined}>
+              Kunjungi {brand || 'situs pemasang'} →
+            </a>
+          </p>
+        </div>
+      </>
+    )}
 </aside>
 
 <style>
@@ -248,98 +346,195 @@ const imgH = (src: string) => tinggi(src);
   .ad--dark .ad__cta { color: rgba(244, 239, 228, 0.6); }
   .ad--dark .ad__contact { color: var(--gold-200); }
 
-  /* ── filled creative ── */
+  /* ══ Keterangan kreatif ══
+     Nama pemasang + kalimat iklan di bawah gambar. Blok ini sempat
+     hilang saat CSS kreatif ditulis ulang, sehingga teksnya jatuh tanpa
+     gaya sama sekali. */
+  .ad__copy {
+    display: block;
+    padding: 0.65rem 0.85rem;
+    background: var(--paper-2);
+    border-top: 1px solid var(--line);
+  }
+  .ad__brand {
+    display: block;
+    font-family: var(--sans);
+    font-size: 0.55rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold-700);
+  }
+  .ad__headline {
+    display: block;
+    font-family: var(--serif-body);
+    font-size: 0.9rem;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+  /* Mode gelap: teks keterangan WAJIB terang. Slot square di beranda
+     memakai tone="dark", dan tanpa aturan ini nama pemasang tercetak
+     gelap di atas latar arang — tidak terbaca. */
+  .ad--dark .ad__copy {
+    background: rgba(244, 239, 228, 0.06);
+    border-top-color: var(--line-dark);
+  }
+  .ad--dark .ad__brand { color: var(--gold-200); }
+  .ad--dark .ad__headline { color: var(--paper); }
+  /* Mode gelap: bingkai kreatif memakai garis gelap, bukan gading. */
+  .ad--dark .ad__creative { border-color: var(--line-dark); }
+
+  /* ══ Kreatif terisi ══
+     Bingkai mengikuti BENTUK kreatifnya (lihat frontmatter). Dulu setiap
+     format dipaksa selebar ukuran slotnya, sehingga poster tegak
+     887 × 1774 dikecilkan sampai selebar 300px — tingginya ikut menyusut
+     dan seluruh tulisan di dalamnya hilang. */
   .ad__creative {
     display: block;
     overflow: hidden;
     border: 1px solid var(--line);
-    max-width: 100%;
+    max-width: min(100%, var(--ad-w, 100%));
+    margin-inline: auto;
+    background: var(--paper-2);
+    position: relative;
   }
-  /* Kreatif dibatasi selebar ukuran slot aslinya, lalu dipusatkan. Tanpa
-     batas ini, gambar 970 × 250 ikut melar selebar kontainer (di desktop
-     lebar bisa >1100px) sehingga terlihat buram dan tidak proporsional. */
-  .ad--filled.ad--billboard .ad__creative { max-width: 970px; margin-inline: auto; }
-  .ad--filled.ad--leaderboard .ad__creative { max-width: 728px; margin-inline: auto; }
-  .ad--filled.ad--strip .ad__creative { max-width: 970px; margin-inline: auto; }
-  .ad--filled.ad--halfpage .ad__creative { max-width: 300px; margin-inline: auto; }
-  .ad--filled.ad--square .ad__creative { max-width: 300px; margin-inline: auto; }
-  .ad--filled.ad--skyscraper .ad__creative { max-width: 160px; margin-inline: auto; }
-  .ad--filled.ad--compact .ad__creative { max-width: 320px; margin-inline: auto; }
   .ad__creative img {
+    display: block;
     width: 100%;
     height: auto;
-    /* backgroundColor mencegah kedipan putih di antara gambar dan bingkai
-       saat gambar dimuat di ponsel. */
     background: var(--paper-2);
     transition: transform 1.2s var(--ease-out);
   }
   .ad__creative:hover img { transform: scale(1.03); }
 
-  /* ══ Ponsel: kreatif lebar harus tetap terbaca ══
-     Billboard 970 × 250 dan strip 970 × 90 berisi teks yang dirancang
-     untuk lebar desktop. Bila gambar itu sekadar dikecilkan mengikuti
-     lebar layar (360 px), tingginya menyusut jadi ~80 px dan seluruh
-     tulisan menjadi ~5 px — praktis tidak terbaca, dan banyak pembaca
-     mengira gambarnya "tidak muncul".
+  /* ══ Kreatif LEBAR di ponsel ══
+     Banner 970 × 250 dan strip 970 × 90 dibuat untuk layar desktop.
+     Pada kolom 320px, menampilkannya utuh membuat tinggi tinggal ~80px
+     dan hurufnya ~5px; memotongnya (gulir mendatar) membuatnya terlihat
+     seperti gambar rusak — persis keluhan yang muncul.
 
-     Solusinya: di bawah 720 px, kreatif lebar boleh digulir mendatar
-     pada ukuran yang masih terbaca (min 560 px). Ada petunjuk "geser"
-     supaya tidak terlihat seperti gambar yang terpotong. */
-  @media (max-width: 720px) {
-    .ad--billboard .ad__creative,
-    .ad--leaderboard .ad__creative,
-    .ad--strip .ad__creative {
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
-      -webkit-overflow-scrolling: touch;
-      /* Ruang tipis di bawah supaya bilah gulir tidak menutupi gambar. */
-      padding-bottom: 3px;
-    }
-    .ad--billboard .ad__creative img,
-    .ad--leaderboard .ad__creative img,
-    .ad--strip .ad__creative img {
-      width: auto;
-      min-width: 560px;
-      max-width: none;
-    }
-    .ad--leaderboard .ad__creative img,
-    .ad--strip .ad__creative img { min-width: 520px; }
-    /* Petunjuk geser — HANYA pada slot yang memang bisa digeser.
-       Slot kotak (square/compact/halfpage/skyscraper) tidak digulir,
-       jadi tidak boleh memasang petunjuk ini. */
-    .ad--filled.ad--billboard .ad__geser,
-    .ad--filled.ad--leaderboard .ad__geser,
-    .ad--filled.ad--strip .ad__geser { display: flex; }
-  }
-  /* Di layar lebar petunjuk ini tidak perlu. */
-  .ad__geser { display: none; }
-  .ad__copy {
-    display: block;
-    padding: 0.8rem 1rem;
-    background: var(--paper-2);
-  }
-  .ad__brand {
-    display: block;
-    font-size: 0.6rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--gold-700);
-  }
-  .ad__headline {
-    font-family: var(--serif-body);
-    font-size: 0.95rem;
-    color: var(--ink);
-  }
-
-  /* Petunjuk geser untuk kreatif lebar di ponsel. */
-  .ad__geser {
+     Jadi: tampil UTUH selebar kolom (tidak ada yang terpotong, tidak ada
+     yang tampak rusak), lalu diberi tombol "Perbesar" yang membuka
+     bingkai baca seukuran layar. Di bingkai itu teksnya terbaca dan
+     pembaca bisa menggeser seluruh banner. Tanpa JavaScript — memakai
+     atribut `popover` bawaan HTML, dengan cadangan: bila peramban tidak
+     mendukungnya, banner tetap tampil utuh dan bisa diklik seperti biasa. */
+  .ad__zoom {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    z-index: 2;
+    display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    margin-top: 0.35rem;
+    padding: 0.28rem 0.5rem;
+    font-family: var(--sans);
     font-size: 0.55rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--paper);
+    background: rgba(20, 18, 15, 0.72);
+    border: 1px solid rgba(244, 239, 228, 0.28);
+    border-radius: 2px;
+    cursor: zoom-in;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    transition: background 0.25s, border-color 0.25s;
+  }
+  .ad__zoom:hover { background: rgba(20, 18, 15, 0.9); border-color: var(--gold); }
+  /* Hanya untuk kreatif lebar — slot kotak sudah cukup besar di ponsel. */
+  .ad__zoom { display: none; }
+  .ad--lebar .ad__zoom { display: inline-flex; }
+  /* Peramban yang belum mengenal atribut `popover` (Chrome < 114,
+     Safari < 17, Firefox < 125) akan mengabaikan tombolnya — tombol
+     yang tidak melakukan apa pun lebih buruk daripada tidak ada tombol.
+     :not([popover]) di HTML dibuat oleh skrip kecil di Base.astro. */
+  html:not(.ada-popover) .ad__zoom { display: none !important; }
+  @media (min-width: 720px) {
+    /* Di desktop banner sudah tampil penuh; tombol tidak diperlukan. */
+    .ad--lebar .ad__zoom { display: none; }
+  }
+
+  /* Bingkai baca: banner ditampilkan sebesar layar, bisa digeser. */
+  .ad__lb:popover-open { display: block; }
+  .ad__lb {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(96vw, 940px);
+    max-height: 92vh;
+    padding: 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--paper);
+    color: var(--ink);
+    overflow: auto;
+    box-shadow: 0 30px 90px -40px rgba(0, 0, 0, 0.6);
+  }
+  .ad__lb::backdrop { background: rgba(18, 16, 14, 0.72); }
+  /* Cadangan: peramban tanpa popover. Skrip di Base.astro menambahkan
+     .is-buka pada bingkai, dan .lb-buka pada <html> untuk mengunci
+     gulir halaman. */
+  .ad__lb.is-buka {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+  }
+  html.lb-buka { overflow: hidden; }
+  .ad__lbtirai {
+    position: fixed;
+    inset: 0;
+    z-index: 998;
+    background: rgba(18, 16, 14, 0.72);
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+  .ad__lb { display: none; }
+  .ad__lb img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+    background: var(--paper-2);
+  }
+  .ad__lbhead {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.6rem;
+    font-family: var(--sans);
+    font-size: 0.6rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--muted-2);
+    color: var(--muted);
+  }
+  .ad__lbtutup {
+    font: inherit;
+    letter-spacing: 0.06em;
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    padding: 0.22rem 0.55rem;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .ad__lbtutup:hover { border-color: var(--gold); color: var(--gold-700); }
+  .ad__lbfoot {
+    margin-top: 0.6rem;
+    font-family: var(--serif-body);
+    font-style: italic;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  /* ══ Slot tegak (halfpage, skyscraper) ══
+     Kreatifnya memang tinggi; pada ponsel jangan dipaksa memenuhi
+     seluruh layar sampai mendorong isi halaman jauh ke bawah. */
+  @media (max-width: 719px) {
+    .ad--halfpage .ad__creative,
+    .ad--skyscraper .ad__creative { max-width: min(100%, 260px); }
   }
 
   /* ── native ── */

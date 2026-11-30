@@ -49,7 +49,7 @@
       "rate": "Rp 400.000 / bulan",
       "note": "Modular, tersedia di sidebar dan dalam artikel.",
       "slot": "sb-square-1",
-      "active": false,
+      "active": true,
       "image": "/img/iklan-square-promo-cilegon-enggih-gs913.jpg",
       "href": "https://cilegon-enggih.vercel.app/",
       "brand": "CILEGON ENGGIH",
