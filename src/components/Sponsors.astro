@@ -6,31 +6,83 @@ const sponsors = Array.isArray((ads as any).sponsors) ? (ads as any).sponsors.fi
   s && typeof s.name === 'string' && s.name.trim() && typeof s.image === 'string' && /^(?:\/(?!\/)|https:\/\/)/i.test(s.image)
 ) : [];
 const safeHref = (href: unknown) => typeof href === 'string' && /^https?:\/\//i.test(href) ? href : '';
+
 ---
 <section class="sponsors" aria-labelledby="sponsors-title">
   <div class="wrap sponsors__inner">
     <div class="sponsors__intro">
-      <span class="sponsors__eyebrow">Bersama Swara Bestari</span>
-      <h2 id="sponsors-title">Mitra &amp; sponsor</h2>
-      <p>Mendukung ruang bagi cerita dan kebudayaan.</p>
+      <span class="sponsors__eyebrow"><span aria-hidden="true"></span> Bersama Swara Bestari</span>
+      <h2 id="sponsors-title">Cerita yang tumbuh <em>bersama.</em></h2>
+      <p>Terima kasih kepada mitra dan sponsor yang mendukung ruang bagi cerita dan kebudayaan.</p>
+      <a class="sponsors__cta" href="/iklan">Jadi mitra kami <span aria-hidden="true">↗</span></a>
     </div>
-    {sponsors.length ? (
-      <ul class="sponsors__list">
-        {sponsors.map((s: any) => <li>{safeHref(s.href) ? <a href={safeHref(s.href)} target="_blank" rel="noopener noreferrer" aria-label={`Kunjungi ${s.name}`}><img src={s.image} alt={s.name} loading="lazy" /></a> : <span><img src={s.image} alt={s.name} loading="lazy" /></span>}</li>)}
-      </ul>
-    ) : <a class="sponsors__cta" href="/iklan">Jadi mitra kami <span aria-hidden="true">↗</span></a>}
+    <div class="sponsors__showcase">
+      <div class="sponsors__bar"><span>Mitra &amp; sponsor</span><span aria-hidden="true">✳</span></div>
+      {sponsors.length ? (
+        <div class:list={["sponsors__viewport", { "sponsors__viewport--single": sponsors.length === 1 }]} data-sponsor-viewport aria-label="Daftar mitra dan sponsor">
+          <div class="sponsors__track">
+            <ul class="sponsors__list" data-sponsor-list>
+              {sponsors.map((s: any) => <li class="sponsors__item">
+                {safeHref(s.href) ? <a class="sponsors__card" href={safeHref(s.href)} target="_blank" rel="noopener noreferrer" aria-label={`Kunjungi ${s.name}`}>
+                  <span class="sponsors__logo"><img src={s.image} alt="" loading="lazy" /></span><span class="sponsors__name">{s.name}</span>
+                </a> : <div class="sponsors__card"><span class="sponsors__logo"><img src={s.image} alt="" loading="lazy" /></span><span class="sponsors__name">{s.name}</span></div>}
+              </li>)}
+            </ul>
+            <ul class="sponsors__list sponsors__list--copy" aria-hidden="true" inert>
+              {sponsors.map((s: any) => <li class="sponsors__item"><div class="sponsors__card"><span class="sponsors__logo"><img src={s.image} alt="" loading="lazy" /></span><span class="sponsors__name">{s.name}</span></div></li>)}
+            </ul>
+          </div>
+        </div>
+      ) : <p class="sponsors__empty">Mari tumbuh dan berkarya bersama kami.</p>}
+      <div class="sponsors__bottom"><span>Terima kasih telah menjadi bagian dari perjalanan kami.</span><span aria-hidden="true">SB / PARTNERS</span></div>
+    </div>
   </div>
 </section>
+<script>
+  import { initSponsors } from '../scripts/sponsors.mjs';
+  document.querySelectorAll('[data-sponsor-viewport]').forEach((viewport) => initSponsors(viewport));
+</script>
 <style>
-  .sponsors { background:#f6f1e7; border-block:1px solid #ded4c1; padding:clamp(2rem,4vw,3.5rem) 0; }
-  .sponsors__inner { display:flex; align-items:center; justify-content:space-between; gap:2rem; flex-wrap:wrap; }
-  .sponsors__eyebrow { color:#8b6a30; font-family:var(--sans); letter-spacing:.16em; text-transform:uppercase; font-size:.66rem; font-weight:600; }
-  .sponsors h2 { font-family:var(--serif-display); font-size:clamp(1.6rem,3vw,2.35rem); font-weight:500; margin:.35rem 0; }
-  .sponsors p { color:#6b6152; margin:0; }
-  .sponsors__list { margin:0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:.75rem; }
-  .sponsors__list a, .sponsors__list span { background:white; border:1px solid #e2d9c8; border-radius:8px; display:flex; width:150px; height:78px; align-items:center; justify-content:center; padding:12px; }
-  .sponsors__list img { width:100%; height:100%; object-fit:contain; }
-  .sponsors__cta { font-family:var(--sans); border:1px solid #b08736; padding:.8rem 1.1rem; font-size:.8rem; font-weight:600; color:#48381e; }
-  .sponsors__cta span { padding-left:1rem; }
-  @media(max-width:600px) { .sponsors__inner { align-items:flex-start; gap:1.2rem; } .sponsors__list li { flex:1 0 120px; } .sponsors__list { width:100%; } .sponsors__list a, .sponsors__list span { width:100%; } }
+  .sponsors { background:#f3eee4; border-block:1px solid #e3d9c8; padding:clamp(3rem,6vw,5.5rem) 0; overflow:hidden; }
+  .sponsors__inner { display:grid; grid-template-columns:minmax(0,.86fr) minmax(0,1.4fr); gap:clamp(2rem,5vw,5rem); align-items:center; }
+  .sponsors__intro { max-width:33rem; }
+  .sponsors__eyebrow { display:flex; align-items:center; gap:.6rem; color:#8a662b; font-family:var(--sans); letter-spacing:.17em; text-transform:uppercase; font-size:.65rem; font-weight:600; }
+  .sponsors__eyebrow span { width:1.75rem; height:1px; background:#b08736; }
+  .sponsors h2 { font-family:var(--serif-display); font-size:clamp(2.2rem,4.2vw,4rem); line-height:1.05; font-weight:500; letter-spacing:-.035em; margin:1.15rem 0 1rem; color:#191713; }
+  .sponsors h2 em { color:#9b7535; font-weight:400; }
+  .sponsors__intro p { color:#6b6256; margin:0; line-height:1.7; max-width:38ch; font-size:1rem; }
+  .sponsors__cta { display:inline-flex; align-items:center; gap:1.4rem; font-family:var(--sans); margin-top:1.5rem; border-bottom:1px solid #b08736; padding:.35rem 0; font-size:.79rem; font-weight:600; color:#62491f; text-decoration:none; }
+  .sponsors__cta span { font-size:1.1rem; transition:transform .2s; }
+  .sponsors__cta:hover span { transform:translate(3px,-3px); }
+  .sponsors__showcase { min-width:0; color:#24211d; padding:clamp(1rem,2.5vw,2rem); position:relative; overflow:hidden; }
+  .sponsors__bar, .sponsors__bottom { position:relative; display:flex; align-items:center; justify-content:space-between; gap:1rem; font-family:var(--sans); }
+  .sponsors__bar { font-size:.67rem; text-transform:uppercase; letter-spacing:.17em; color:#8a662b; font-weight:600; margin-bottom:1.3rem; }
+  .sponsors__bar span:last-child { font-size:1.15rem; color:#a78242; }
+  .sponsors__viewport { position:relative; min-width:0; overflow-x:auto; scrollbar-width:thin; scrollbar-color:#806b47 transparent; }
+  .sponsors__track { display:flex; width:max-content; }
+  .sponsors__list { display:flex; flex:none; gap:.75rem; list-style:none; margin:0; padding:0 .75rem 0 0; }
+  .sponsors__list--copy { display:none; }
+  .sponsors__viewport--single .sponsors__track, .sponsors__viewport--single .sponsors__list { width:100%; }
+  .sponsors__viewport--single .sponsors__list { justify-content:center; padding-right:0; }
+  .sponsors__item { flex:none; width:clamp(148px,15vw,190px); }
+  .sponsors__card { display:flex; flex-direction:column; justify-content:center; align-items:center; gap:.9rem; height:156px; padding:.5rem 1rem; color:#24211d; text-decoration:none; transition:transform .25s; }
+  a.sponsors__card:hover { transform:translateY(-3px); }
+  a.sponsors__card:focus-visible { outline:2px solid #d0af62; outline-offset:2px; }
+  .sponsors__logo { display:flex; align-items:center; justify-content:center; height:96px; width:100%; min-width:0; }
+  .sponsors__logo img { display:block; width:100%; height:100%; object-fit:contain; }
+  .sponsors__name { display:block; max-width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; text-align:center; font-family:var(--sans); font-size:.7rem; font-weight:500; color:#6b6256; }
+  a.sponsors__card:hover .sponsors__name { color:#8a662b; }
+  .sponsors__bottom { margin-top:1.3rem; padding-top:1rem; color:#766b5c; font-size:.68rem; line-height:1.4; }
+  .sponsors__bottom span:last-child { flex:none; color:#a4895d; font-size:.58rem; letter-spacing:.12em; }
+  .sponsors__empty { margin:0; padding:1rem 0; color:#6b6256; }
+  .sponsors__viewport.is-scrolling { overflow:hidden; }
+  .is-scrolling .sponsors__list--copy { display:flex; }
+  .is-scrolling .sponsors__track { animation:sponsor-marquee var(--sponsor-duration, 30s) linear infinite; }
+  .is-scrolling:hover .sponsors__track { animation-play-state:paused; }
+  .sponsors__viewport:focus-within { overflow-x:auto; }
+  .is-scrolling:focus-within .sponsors__track { animation:none; transform:none; }
+  @keyframes sponsor-marquee { to { transform:translateX(-50%); } }
+  @media(max-width:850px) { .sponsors__inner { grid-template-columns:1fr; gap:2rem; } .sponsors__intro { max-width:44rem; } }
+  @media(max-width:480px) { .sponsors__showcase { border-radius:12px; } .sponsors__item { width:148px; } .sponsors__bottom span:last-child { display:none; } }
+  @media(prefers-reduced-motion:reduce) { .sponsors__card, .sponsors__cta span { transition:none; } .is-scrolling .sponsors__track { animation:none; } .is-scrolling .sponsors__list--copy { display:none; } .sponsors__viewport.is-scrolling { overflow-x:auto; } }
 </style>

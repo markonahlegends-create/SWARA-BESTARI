@@ -165,7 +165,7 @@ Paket: Lentera Rp 4,5 jt/bln · Candra Rp 15 jt/bln · Bestari Rp 45 jt/kuartal.
 
 ## Kontak redaksi
 
-+62 819-4993-5400 · redaksi@swarabestari.id
++62 819-4993-5400 · alvarendrakusumah1804@gmail.com
 Cilegon - Banten, Indonesia
 
 ### Menyiapkan statistik kunjungan
@@ -180,5 +180,5 @@ menampilkan alasan kegagalan, bukan angka rekaan. Dashboard memperbarui statisti
 setiap 30 detik saat panel statistik terlihat; halaman /iklan diperbarui saat build.
 
 Logo sponsor dapat ditambah melalui Dashboard → Ruang Iklan → Logo sponsor.
-Isi nama, unggah logo atau masukkan URL gambar, dan simpan perubahan. Logo muncul
+Isi nama, unggah file logo asli (PNG, JPG, WebP, GIF, atau AVIF) atau masukkan URL gambar, dan simpan perubahan. Format serta transparansi unggahan sponsor dipertahankan. Logo lama yang sudah menjadi JPEG perlu diunggah ulang dari file asli. Logo muncul
 di bagian mitra pada halaman publik setelah build selesai.

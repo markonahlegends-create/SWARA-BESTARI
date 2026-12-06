@@ -208,7 +208,7 @@ const SITE = 'Swara Bestari';
           </p>
 
           <div class="panel">
-            <div class="panel__h"><div><h2 class="panel__t">Logo sponsor</h2><p class="stp__sub">Tampil di bagian bawah halaman publik. Tambah logo dan simpan perubahan untuk menerbitkan.</p></div><button type="button" class="btn btn--ghost btn--sm" id="sponsor-add">+ Tambah sponsor</button></div>
+            <div class="panel__h"><div><h2 class="panel__t">Logo sponsor</h2><p class="stp__sub">Tampil di halaman publik. Unggah logo asli agar transparansi dan formatnya tetap utuh, lalu simpan perubahan.</p></div><button type="button" class="btn btn--ghost btn--sm" id="sponsor-add">+ Tambah sponsor</button></div>
             <div class="sponsor-admin" id="sponsor-rows"></div>
             <input type="file" id="sponsor-upload" accept="image/*" hidden />
           </div>
@@ -3136,6 +3136,7 @@ const SITE = 'Swara Bestari';
             <div class="sponsor-card__head"><strong>Sponsor ${i + 1}</strong><button type="button" class="btn btn--ghost btn--sm" data-sponsor-remove="${i}">Hapus</button></div>
             <label class="fld"><span class="fld__label">Nama sponsor</span><input class="inp" data-sponsor-field="name" value="${esc(item.name || '')}" /></label>
             <label class="fld"><span class="fld__label">Alamat gambar logo</span><span class="imgrow"><input class="inp" data-sponsor-field="image" value="${esc(item.image || '')}" placeholder="/img/logo.jpg atau https://…" /><button type="button" class="btn btn--ghost btn--sm" data-sponsor-upload="${i}">Unggah…</button></span></label>
+            <p class="fld__hint">PNG, JPG, WebP, GIF, atau AVIF. Untuk logo lama yang latarnya berubah hitam, unggah ulang file aslinya.</p>
             <label class="fld"><span class="fld__label">Tautan sponsor (opsional)</span><input class="inp" data-sponsor-field="href" value="${esc(item.href || '')}" placeholder="https://…" /></label>
           </div>`).join('') : '<p class="note">Belum ada sponsor. Tambahkan logo untuk menampilkannya di situs.</p>';
       }
@@ -3160,7 +3161,7 @@ const SITE = 'Swara Bestari';
         if (!file) return;
         try {
           const dataUrl = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file); });
-          const response = await fetch('/api/upload', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({filename:`sponsor-${file.name}`, dataUrl}) });
+          const response = await fetch('/api/upload', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({filename:`sponsor-${file.name}`, dataUrl, purpose:'sponsor'}) });
           const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Unggah gagal.');
           const field = $(`[data-sponsor-row="${index}"] [data-sponsor-field="image"]`);
           if (field) field.value = data.path;

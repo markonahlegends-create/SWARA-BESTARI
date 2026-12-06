@@ -2,8 +2,8 @@
  * ─────────────────────────────────────────────────────────────
  *  SWARA BESTARI — Unggah gambar artikel
  * ─────────────────────────────────────────────────────────────
- *  Menerima gambar (base64), mengompresnya menjadi JPEG maksimal
- *  1600px, lalu menyimpannya ke public/img/ lewat GitHub API.
+ *  Gambar artikel dikompres sebagai JPEG maksimal 1600px. Logo sponsor
+ *  disimpan persis seperti berkas aslinya agar format dan alpha tetap utuh.
  *
  *  Kenapa dikompres di server?
  *    - Foto langsung dari ponsel bisa 4–8 MB. Halaman majalah yang
@@ -94,10 +94,11 @@ export async function POST({ request }) {
     return json({ error: 'Permintaan tidak valid.' }, 400);
   }
 
-  const { filename = 'gambar', dataUrl = '' } = payload;
+  const { filename = 'gambar', dataUrl = '', purpose = '' } = payload;
+  const isSponsor = purpose === 'sponsor';
 
   const match = /^data:image\/(png|jpe?g|webp|gif|avif);base64,(.+)$/i.exec(dataUrl);
-  if (!match) return json({ error: 'Berkas harus berupa gambar JPG, PNG, WebP, atau GIF.' }, 400);
+  if (!match) return json({ error: 'Berkas harus berupa gambar JPG, PNG, WebP, GIF, atau AVIF.' }, 400);
 
   const raw = Buffer.from(match[2], 'base64');
   if (raw.length > MAX_INPUT) {
@@ -124,22 +125,27 @@ export async function POST({ request }) {
   }
 
   try {
-    /* Kompres: batasi dimensi, jadikan JPEG progresif. */
     const meta = await sharp(raw).metadata();
-    const out = await sharp(raw)
-      .rotate() // hormati orientasi EXIF dari kamera ponsel
-      .resize({
-        width: MAX_WIDTH,
-        height: MAX_HEIGHT,
-        fit: 'inside',
-        withoutEnlargement: true,
-      })
+    // Jenis yang diberikan browser harus sesuai isi berkas sebenarnya.
+    // HEIF hanya diperbolehkan jika isinya AVIF (bukan HEIC).
+    const asli = meta.format === 'heif' && meta.compression === 'av1' ? 'avif' : meta.format;
+    const diklaim = match[1].toLowerCase().replace(/^jpg$/, 'jpeg');
+    if (!['png', 'jpeg', 'webp', 'gif', 'avif'].includes(asli || '') || asli !== diklaim) {
+      return json({ error: 'Format gambar tidak sesuai dengan isi berkas.' }, 400);
+    }
+
+    // Sponsor membutuhkan transparansi dan format asli, termasuk PNG/WebP
+    // ber-alpha dan GIF animasi. Jangan re-encode atau ratakan ke JPEG.
+    // Foto artikel tetap dikompres seperti sebelumnya.
+    const out = isSponsor ? raw : await sharp(raw)
+      .rotate()
+      .resize({ width: MAX_WIDTH, height: MAX_HEIGHT, fit: 'inside', withoutEnlargement: true })
       .jpeg({ quality: 82, progressive: true, mozjpeg: true })
       .toBuffer();
-
-    const base = slugify(filename.replace(/\.[^.]+$/, '')) || 'gambar';
+    const ext = isSponsor ? (asli === 'jpeg' ? (/\.jpeg$/i.test(filename) ? 'jpeg' : 'jpg') : asli) : 'jpg';
+    const base = slugify(String(filename).replace(/\.[^.]+$/, '')) || 'gambar';
     const stamp = Date.now().toString(36).slice(-5);
-    const name = `${base}-${stamp}.jpg`;
+    const name = `${base}-${stamp}.${ext}`;
     const path = `public/img/${name}`;
 
     /* Cek bentrok nama (kemungkinan kecil, tapi murah). */

@@ -395,7 +395,7 @@ const audiens = [
         </div>
         <div class="ctakt__row">
           <span class="ctakt__label">Surel iklan</span>
-          <a class="ctakt__val" href={`mailto:iklan@swarabestari.id`}>iklan@swarabestari.id</a>
+          <a class="ctakt__val" href={`mailto:${site.email}`}>{site.email}</a>
         </div>
         <div class="ctakt__row">
           <span class="ctakt__label">Sekretariat</span>
@@ -916,6 +916,8 @@ const audiens = [
     color: var(--muted-2);
   }
   .ctakt__val {
+    overflow-wrap: anywhere;
+    min-width: 0;
     font-family: var(--serif-display);
     font-size: clamp(1.1rem, 1.8vw, 1.4rem);
     color: var(--ink);

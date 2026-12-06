@@ -146,11 +146,11 @@ import { site, rubrik } from '../data/site.js';
           </div>
           <div>
             <span class="kt__label">Iklan & kemitraan</span>
-            <a href="mailto:iklan@swarabestari.id">iklan@swarabestari.id</a>
+            <a href={`mailto:${site.email}`}>{site.email}</a>
           </div>
           <div>
             <span class="kt__label">Kirim tulisan</span>
-            <a href="mailto:tulisan@swarabestari.id">tulisan@swarabestari.id</a>
+            <a href={`mailto:${site.email}`}>{site.email}</a>
           </div>
           <div>
             <span class="kt__label">Sekretariat</span>
@@ -308,7 +308,7 @@ import { site, rubrik } from '../data/site.js';
   .kt__rows { display: flex; flex-direction: column; gap: 1rem; }
   .kt__rows > div { display: flex; flex-direction: column; gap: 0.2rem; }
   .kt__label { font-family: var(--sans); font-size: 0.52rem; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(244, 239, 228, 0.46); }
-  .kt__rows a { font-size: 0.95rem; color: var(--paper); transition: color 0.3s; }
+  .kt__rows a { overflow-wrap:anywhere; font-size: 0.95rem; color: var(--paper); transition: color 0.3s; }
   .kt__rows a:hover { color: var(--gold-200); }
   .kt__muted { font-size: 0.9rem; color: rgba(244, 239, 228, 0.55); }
   .kt__btn { margin-top: 1.5rem; width: 100%; justify-content: center; }
