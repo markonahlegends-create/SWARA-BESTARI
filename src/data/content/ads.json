@@ -216,5 +216,12 @@
       "placement": "Surat Swara (email)",
       "rate": "Rp 850.000 / bulan"
     }
+  ],
+  "sponsors": [
+    {
+      "name": "Percetakan SOBNet",
+      "image": "/img/sponsor-sobnet-29xnw.jpg",
+      "href": "https://wa.me/6281234567890"
+    }
   ]
 }
