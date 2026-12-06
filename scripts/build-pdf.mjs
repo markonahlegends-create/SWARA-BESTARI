@@ -671,7 +671,7 @@ async function buildMediaKit(data) {
 
   const kontak = [
     ['WhatsApp / Telepon', site.phone],
-    ['Surel iklan', 'iklan@swarabestari.id'],
+    ['Surel iklan', site.email],
     ['Surel redaksi', site.email],
     ['Sekretariat', site.address],
     ['Jam kerja', 'Senin–Jumat, 09.00–17.00 WIB'],
@@ -1020,7 +1020,7 @@ async function buildProposal(data, jenis) {
   doc.font('display').fontSize(15).fillColor(C.ink)
     .text(site.phone, M + 20, y + 34, { lineBreak: false });
   doc.font('body').fontSize(8.5).fillColor(C.inkSoft)
-    .text('iklan@swarabestari.id', M + 20, y + 58, { lineBreak: false });
+    .text(site.email, M + 20, y + 58, { lineBreak: false });
   doc.font('body').fontSize(8).fillColor(C.muted)
     .text(site.address, M + 20, y + 76, { lineBreak: false });
   doc.font('body').fontSize(8).fillColor(C.muted)

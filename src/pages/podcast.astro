@@ -8,6 +8,7 @@ import Base from '../layouts/Base.astro';
 import AdSlot from '../components/AdSlot.astro';
 import data from '../data/content/podcast.json';
 import { youtubeId } from '../data/youtube.js';
+import { site } from '../data/site.js';
 
 const p = data as any;
 
@@ -98,7 +99,7 @@ const adaVideo = videos.length > 0;
         <div class="pnote">
           <span class="pnote__eyebrow">Ingin jadi narasumber?</span>
           <p>Kami mencari peneliti, seniman, dan praktisi yang ingin bicara pelan-pelan.</p>
-          <a href="mailto:podcast@swarabestari.id">podcast@swarabestari.id</a>
+          <a href={`mailto:${site.email}`}>{site.email}</a>
         </div>
         <AdSlot format="halfpage" />
       </aside>
@@ -284,7 +285,7 @@ const adaVideo = videos.length > 0;
     margin-bottom: 0.7rem;
   }
   .pnote p { font-size: 0.9rem; line-height: 1.65; color: var(--ink-soft); margin-bottom: 0.8rem; }
-  .pnote a { font-size: 0.85rem; border-bottom: 1px solid var(--gold-700); color: var(--gold-700); }
+  .pnote a { overflow-wrap:anywhere; font-size: 0.85rem; border-bottom: 1px solid var(--gold-700); color: var(--gold-700); }
 
   /* ══ PEMUTAR VIDEO — responsif di semua perangkat ══
 
