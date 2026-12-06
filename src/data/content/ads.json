@@ -217,21 +217,5 @@
       "rate": "Rp 850.000 / bulan"
     }
   ],
-  "sponsors": [
-    {
-      "name": "Percetakan SOBNet",
-      "image": "/img/sponsor-sobnet-29xnw.jpg",
-      "href": "https://wa.me/6281234567890"
-    },
-    {
-      "name": "Fadil Labs",
-      "image": "/img/sponsor-fadil-labs-2wytx.jpg",
-      "href": "https://wa.me/6281234567890"
-    },
-    {
-      "name": "Bestari Kids",
-      "image": "/img/sponsor-bestari-kids-logo-331cn.jpg",
-      "href": ""
-    }
-  ]
+  "sponsors": []
 }
