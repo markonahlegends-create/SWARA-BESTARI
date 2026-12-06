@@ -77,12 +77,17 @@ const safeHref = (href: unknown) => typeof href === 'string' && /^https?:\/\//i.
   .sponsors__bottom span:last-child { flex:none; color:#a4895d; font-size:.58rem; letter-spacing:.12em; }
   .sponsors__empty { margin:0; padding:1rem 0; color:#6b6256; }
   .sponsors__viewport.is-scrolling { overflow:hidden; }
+  /* Setiap salinan minimal selebar viewport agar loop tetap penuh di desktop,
+     sekalipun semua logo muat. Lebar intrinsik tetap dipakai saat meluap. */
+  .is-scrolling .sponsors__track { min-width:200%; animation:sponsor-marquee var(--sponsor-duration, 30s) linear infinite; }
+  .is-scrolling .sponsors__list { min-width:50%; justify-content:space-around; }
   .is-scrolling .sponsors__list--copy { display:flex; }
-  .is-scrolling .sponsors__track { animation:sponsor-marquee var(--sponsor-duration, 30s) linear infinite; }
   .is-scrolling.is-paused .sponsors__track { animation-play-state:paused; }
   /* Tautan dapat dijangkau keyboard tanpa ikut bergerak saat difokuskan. */
   .is-scrolling:has(.sponsors__card:focus-visible) { overflow-x:auto; }
-  .is-scrolling:has(.sponsors__card:focus-visible) .sponsors__track { animation:none; transform:none; }
+  .is-scrolling:has(.sponsors__card:focus-visible) .sponsors__track { animation:none; transform:none; min-width:0; }
+  .is-scrolling:has(.sponsors__card:focus-visible) .sponsors__list { min-width:0; }
+  .is-scrolling:has(.sponsors__card:focus-visible) .sponsors__list--copy { display:none; }
   .sponsors__toggle { display:none; margin-top:.5rem; border:0; padding:.35rem .5rem; color:#6b5130; background:transparent; font-family:var(--sans); font-size:.7rem; cursor:pointer; }
   .sponsors__toggle:hover { text-decoration:underline; }
   .sponsors__toggle:focus-visible { outline:2px solid #8a662b; outline-offset:2px; }

@@ -15,7 +15,7 @@ let reduced = false;
 let listener;
 window.matchMedia = () => ({ get matches() { return reduced; }, addEventListener: (_, fn) => { listener = fn; }, removeEventListener: () => {} });
 const dispose = initSponsors(viewport);
-assert.equal(viewport.classList.contains('is-scrolling'), false, 'logo yang muat tetap diam');
+assert.equal(viewport.classList.contains('is-scrolling'), true, 'empat logo tetap bergerak di desktop meski muat');
 viewportWidth = 250;
 window.dispatchEvent(new window.Event('resize'));
 assert.equal(viewport.classList.contains('is-scrolling'), true, 'logo yang meluap bergerak');
@@ -37,7 +37,18 @@ reduced = false; listener();
 assert.equal(viewport.classList.contains('is-scrolling'), true, 'animasi kembali saat pilihan berubah');
 viewportWidth = 1800;
 window.dispatchEvent(new window.Event('resize'));
-assert.equal(viewport.classList.contains('is-scrolling'), false, 'logo kembali diam pada layar lebar');
+assert.equal(viewport.classList.contains('is-scrolling'), true, 'banyak logo tetap bergerak pada layar lebar');
+assert.ok(parseFloat(viewport.style.getPropertyValue('--sponsor-duration')) >= viewportWidth / 35, 'durasi mengikuti jarak loop di desktop lebar');
+// Deretan sedikit tetap diam jika muat dan bergerak jika meluap.
+list.lastElementChild.remove(); list.lastElementChild.remove();
+window.dispatchEvent(new window.Event('resize'));
+assert.equal(viewport.classList.contains('is-scrolling'), false, 'dua logo yang muat tetap diam');
+viewportWidth = 250;
+window.dispatchEvent(new window.Event('resize'));
+assert.equal(viewport.classList.contains('is-scrolling'), true, 'dua logo yang meluap bergerak');
+viewportWidth = 0;
+window.dispatchEvent(new window.Event('resize'));
+assert.equal(viewport.classList.contains('is-scrolling'), true, 'lebar nol tidak menghapus keadaan');
 dispose();
 
 // Logo ditampilkan apa adanya, tanpa latar atau pembatas per kartu.
@@ -48,6 +59,9 @@ assert.match(source, /src=\{s\.image\}/, 'gambar menggunakan sumber asli');
 assert.match(source, /"is-scrolling": sponsors\.length >= 4/, 'empat logo mulai otomatis bahkan sebelum JS');
 assert.doesNotMatch(source, /is-scrolling:hover/, 'hover sentuh tidak membuat animasi macet');
 assert.match(source, /prefers-reduced-motion:reduce/, 'pengaturan kurangi gerak tetap dihormati');
+assert.match(source, /\.is-scrolling \.sponsors__track \{ min-width:200%/, 'track setidaknya dua lebar viewport');
+assert.match(source, /\.is-scrolling \.sponsors__list \{ min-width:50%/, 'setiap salinan mengisi layar lebar');
+assert.match(source, /:has\(\.sponsors__card:focus-visible\) \.sponsors__list--copy \{ display:none/, 'salinan tersembunyi saat navigasi keyboard');
 const admin = fs.readFileSync('src/pages/admin/index.astro', 'utf8');
 assert.match(admin, /purpose:'sponsor'/, 'unggahan logo memakai mode sponsor');
 const built = fs.readFileSync('dist/client/tentang/index.html', 'utf8');
