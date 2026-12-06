@@ -348,7 +348,7 @@ async function buildMediaKit(data) {
   y += 12;
   y = para(
     doc,
-    'Swara Bestari terbit sejak 2019 sebagai ruang bagi tulisan panjang tentang seni, sejarah, dan kemanusiaan. Kami tidak mengejar kecepatan. Kami mengejar pembaca yang bersedia berhenti, membaca sampai selesai, lalu memikirkannya lagi.',
+    'Swara Bestari terbit sejak 2026 di Kota Cilegon, Banten, sebagai ruang bagi tulisan panjang tentang seni, sejarah, dan kemanusiaan. Kami tidak mengejar kecepatan. Kami mengejar pembaca yang bersedia berhenti, membaca sampai selesai, lalu memikirkannya lagi.',
     y,
     { w: CW * 0.86 }
   );

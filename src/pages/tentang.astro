@@ -5,7 +5,7 @@ import { site, rubrik } from '../data/site.js';
 
 <Base
   title="Tentang Kami"
-  description="Swara Bestari adalah majalah digital seni, kebudayaan, dan pemikiran yang terbit sejak 2019."
+  description="Swara Bestari adalah media online seni, kebudayaan, dan pemikiran dari Kota Cilegon, Banten, yang terbit sejak 2026."
   image="/og/tentang.jpg"
 >
   <!-- ═════════ PEMBUKA ═════════ -->
@@ -16,12 +16,7 @@ import { site, rubrik } from '../data/site.js';
         Kami menulis pelan,<br />
         karena pembaca kami <em>meluangkan waktu.</em>
       </h1>
-      <p class="ab__lead">
-        Swara Bestari lahir pada 2019 sebagai surat kabar bulanan fotokopian di Yogyakarta.
-        Enam tahun kemudian, ia telah menjadi ruang bagi penulis, peneliti, seniman, dan
-        pembaca yang percaya bahwa kebudayaan layak dibicarakan dengan serius—tanpa
-        kehilangan rasa ingin tahu.
-      </p>
+      <p class="ab__lead">Swara Bestari lahir pada 2026 sebagai media online  di Kota Cilegon-Banten, menjadi ruang bagi penulis, seniman, dan pembaca yang percaya bahwa kebudayaan layak dibicarakan dengan serius—tanpa kehilangan rasa ingin tahu.</p>
     </div>
     <div class="ab__mark" aria-hidden="true">SWARA</div>
   </header>
@@ -63,33 +58,6 @@ import { site, rubrik } from '../data/site.js';
           </article>
         ))}
       </div>
-    </div>
-  </section>
-
-  <!-- ═════════ SEJARAH ═════════ -->
-  <section class="tl">
-    <div class="wrap">
-      <span class="eyebrow">Jejak Waktu</span>
-      <h2 class="tl__title">Tujuh tahun, satu suara</h2>
-      <ol class="tl__list">
-        {[
-          ['2019', 'Edisi pertama', 'Dua belas halaman fotokopian, dicetak 200 eksemplar, disebar di kafe dan kampus Yogyakarta.'],
-          ['2020', 'Berpindah ke layar', 'Pandemi memaksa kami menutup cetak. Situs pertama kami dibuka dengan lima tulisan.'],
-          ['2021', 'Rubrik Khazanah', 'Kami mulai membawa peneliti arkeologi dan filologi sebagai kontributor tetap.'],
-          ['2022', 'Pertama kali berbayar', 'Tiga editor penuh waktu pertama; sebelum itu semuanya sukarela.'],
-          ['2023', 'Jaringan penulis tamu', 'Lebih dari empat puluh penulis dari sembilan provinsi bergabung.'],
-          ['2024', 'Podcast & arsip digital', 'Suara dari Balik Halaman dimulai; seluruh arsip cetak didigitasi.'],
-          ['2026', 'Rubrik Humaniora', 'Rubrik keenam dibuka, menandai pergeseran dari kritik budaya ke sains manusia.'],
-        ].map(([yr, t, d], i) => (
-          <li class="tl__item" data-reveal style={`--d:${i * 0.05}s`}>
-            <span class="tl__year">{yr}</span>
-            <div class="tl__body">
-              <h3>{t}</h3>
-              <p>{d}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
     </div>
   </section>
 
@@ -259,28 +227,6 @@ import { site, rubrik } from '../data/site.js';
   .vx__name { font-family: var(--serif-display); font-size: clamp(1.3rem, 2vw, 1.6rem); font-weight: 500; margin-block: 0.55rem 0.5rem; letter-spacing: -0.012em; }
   .vx__desc { font-size: 0.94rem; line-height: 1.7; color: var(--muted); max-width: 48ch; }
 
-  /* ── timeline ── */
-  .tl { background: var(--paper-2); border-block: 1px solid var(--line); padding-block: clamp(3rem, 6vw, 5rem); }
-  .tl__title {
-    font-family: var(--serif-display);
-    font-size: clamp(1.9rem, 3.6vw, 2.8rem);
-    font-weight: 400;
-    letter-spacing: -0.022em;
-    margin-block: 0.65rem 2rem;
-  }
-  .tl__list { list-style: none; padding: 0; border-top: 1px solid var(--ink); }
-  .tl__item {
-    display: grid;
-    grid-template-columns: 100px 1fr;
-    gap: clamp(1rem, 3vw, 2.5rem);
-    padding-block: 1.35rem;
-    border-bottom: 1px solid var(--line);
-    align-items: baseline;
-  }
-  .tl__year { font-family: var(--serif-display); font-size: clamp(1.3rem, 2.4vw, 1.8rem); color: var(--gold-700); letter-spacing: -0.01em; }
-  .tl__body h3 { font-family: var(--serif-display); font-size: clamp(1.15rem, 1.7vw, 1.4rem); font-weight: 500; margin-bottom: 0.3rem; }
-  .tl__body p { font-size: 0.92rem; line-height: 1.65; color: var(--muted); max-width: 62ch; }
-
   /* ── rubrik ── */
   .rb__title {
     font-family: var(--serif-display);
@@ -369,6 +315,5 @@ import { site, rubrik } from '../data/site.js';
 
   @media (max-width: 900px) {
     .vx, .rb__grid, .pd__inner, .kt__inner { grid-template-columns: 1fr; }
-    .tl__item { grid-template-columns: 60px 1fr; }
   }
 </style>
