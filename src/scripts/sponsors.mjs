@@ -1,6 +1,6 @@
-/** Animasi bergerak saat deretan melampaui viewport. Jika JavaScript tidak
- *  tersedia, empat logo atau lebih sudah mulai bergerak lewat kelas HTML;
- *  pengunjung dengan preferensi pengurangan gerak dapat menggulir manual. */
+/** Empat sponsor atau lebih selalu bergerak, juga pada layar lebar.
+ *  Deretan yang lebih pendek bergerak hanya saat meluap. Tanpa JavaScript,
+ *  kelas awal HTML tetap bekerja; pengurangan gerak tetap dihormati. */
 export function initSponsors(viewport) {
   const list = viewport.querySelector('[data-sponsor-list]');
   if (!list) return () => {};
@@ -11,10 +11,10 @@ export function initSponsors(viewport) {
     // Jangan menganggap lebar nol (panel belum terlihat) sebagai overflow.
     if (!viewport.clientWidth) return;
     const overflow = list.scrollWidth > viewport.clientWidth + 1;
-    const aktif = overflow && list.children.length > 1 && !motion?.matches;
+    const aktif = list.children.length > 1 && (list.children.length >= 4 || overflow) && !motion?.matches;
     viewport.classList.toggle('is-scrolling', aktif);
     // Kecepatan konstan, bukan durasi tetap yang makin cepat saat logo bertambah.
-    viewport.style.setProperty('--sponsor-duration', `${Math.max(18, list.scrollWidth / 35)}s`);
+    viewport.style.setProperty('--sponsor-duration', `${Math.max(18, Math.max(list.scrollWidth, viewport.clientWidth) / 35)}s`);
   };
   const toggle = () => {
     const paused = viewport.classList.toggle('is-paused');
