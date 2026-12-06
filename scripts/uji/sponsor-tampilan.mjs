@@ -55,6 +55,8 @@ const page = new JSDOM(built).window.document;
 const logos = page.querySelectorAll('[data-sponsor-list] .sponsors__item');
 const copy = page.querySelector('.sponsors__list--copy');
 if (logos.length) {
+  const initialViewport = page.querySelector('[data-sponsor-viewport]');
+  if (logos.length >= 4) assert.ok(initialViewport.classList.contains('is-scrolling'), 'banyak logo langsung bergerak sebelum skrip');
   assert.ok(page.querySelector('[data-sponsor-toggle]'), 'tersedia kontrol jeda');
   assert.equal(copy?.getAttribute('aria-hidden'), 'true');
   assert.ok(copy?.hasAttribute('inert'));
