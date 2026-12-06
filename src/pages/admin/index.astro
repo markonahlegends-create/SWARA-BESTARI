@@ -208,6 +208,12 @@ const SITE = 'Swara Bestari';
           </p>
 
           <div class="panel">
+            <div class="panel__h"><div><h2 class="panel__t">Logo sponsor</h2><p class="stp__sub">Tampil di bagian bawah halaman publik. Tambah logo dan simpan perubahan untuk menerbitkan.</p></div><button type="button" class="btn btn--ghost btn--sm" id="sponsor-add">+ Tambah sponsor</button></div>
+            <div class="sponsor-admin" id="sponsor-rows"></div>
+            <input type="file" id="sponsor-upload" accept="image/*" hidden />
+          </div>
+
+          <div class="panel">
             <div class="panel__h">
               <h2 class="panel__t">Isi iklan (tayang di situs)</h2>
               <span class="panel__meta">Gambar + tautan pemasang</span>
@@ -357,6 +363,7 @@ const SITE = 'Swara Bestari';
               <span class="eyebrow">Analitik · data kunjungan sungguhan</span>
               <h1 class="vh__title">Statistik</h1>
               <p class="stv__sub" id="stats-periode">30 hari terakhir</p>
+              <p class="stats-live" id="stats-live" role="status" aria-live="polite">Menunggu pembaruan statistik</p>
             </div>
             <div class="stv__actions">
               <div class="stv__pilih" role="group" aria-label="Rentang waktu">
@@ -377,10 +384,10 @@ const SITE = 'Swara Bestari';
               <div class="panel__h">
                 <div>
                   <h2 class="panel__t">Tren kunjungan</h2>
-                  <p class="stp__sub">Garis emas: kunjungan halaman · garis putus-putus: pengunjung unik</p>
+                  <p class="stp__sub">Garis merah: kunjungan halaman · garis putus-putus: pengunjung unik</p>
                 </div>
                 <div class="stp__legend">
-                  <span><i class="stp__dot" style="background:#b08736"></i>Kunjungan</span>
+                  <span><i class="stp__dot" style="background:#e5624b"></i>Kunjungan</span>
                   <span><i class="stp__dash"></i>Pengunjung unik</span>
                 </div>
               </div>
@@ -498,7 +505,6 @@ const SITE = 'Swara Bestari';
               </div>
             </div>
             <pre class="stp__lapor" id="lapor-isi">Belum ada data.</pre>
-          </div>
           </div>
         </section>
 
@@ -771,7 +777,8 @@ const SITE = 'Swara Bestari';
     <input type="file" id="ad-upload-input" accept="image/*" hidden />
     <div class="toast" id="toast" hidden></div>
 
-    <style>
+    <style is:global>
+      /* Aturan global di halaman admin: konten dinamis dari JS juga perlu gaya. */
       /* ══ Dasar ══ */
       .adm {
         /* Halaman admin tidak memakai masthead situs, jadi warisan
@@ -1983,6 +1990,27 @@ const SITE = 'Swara Bestari';
         .grid2 { grid-template-columns: 1fr; }
         .row3 { grid-template-columns: 1fr; }
       }
+      /* Satu bahasa visual untuk seluruh ruang kerja. */
+      .adm { --paper:#f3f4f7; --card:#fff; --line:#e4e6eb; --gold:#bd563f; --gold-soft:#faece8; --muted:#657080; }
+      .main { max-width: 1600px; }
+      .panel, .kpi, .stk, .gate__card { border-radius: 10px; box-shadow: 0 3px 18px rgba(24,31,45,.045); }
+      .stk { border-top: 3px solid #e5624b; }
+      .stk:nth-child(2) { border-top-color:#5184dd; }
+      .stk:nth-child(3) { border-top-color:#9460dc; }
+      .stk:nth-child(4) { border-top-color:#35ac80; }
+      .stk:nth-child(5) { border-top-color:#e2aa49; }
+      .stk__val, .kpi__val { font-family:'Jost',system-ui,sans-serif; font-weight:600; }
+      .panel__t { font-family:'Jost',system-ui,sans-serif; font-weight:600; }
+      .btn, .inp, .stv__pilih { border-radius:6px; }
+      #chart-tren .stg path[stroke="#b08736"] { stroke:#e5624b; }
+      #chart-tren .stg circle { fill:#e5624b; }
+      #chart-tren .stg stop { stop-color:#ed8069; }
+      .stats-live { color:#287a58; font-size:.72rem; margin:.35rem 0 0; font-weight:600; }
+      .stats-live::before { content:'●'; margin-right:.4em; }
+      .sponsor-admin { display:grid; gap:1rem; }
+      .sponsor-card { border:1px solid var(--line); border-radius:8px; padding:1rem; display:grid; gap:.75rem; }
+      .sponsor-card__head { display:flex; justify-content:space-between; align-items:center; gap:1rem; }
+      @media(max-width:640px) { .stv__kpi { grid-template-columns:repeat(2,minmax(0,1fr)); } .stk__val { font-size:1.55rem; } }
     </style>
 
     <script>
@@ -2049,6 +2077,7 @@ const SITE = 'Swara Bestari';
         $$('.snav').forEach((b) => b.classList.toggle('is-on', b.dataset.view === name));
         $('#main').scrollTop = 0;
         window.scrollTo(0, 0);
+        if (name === 'stats') refreshStats();
       }
       $('#side-nav').addEventListener('click', (e) => {
         const b = e.target.closest('.snav');
@@ -3100,7 +3129,46 @@ const SITE = 'Swara Bestari';
       });
 
       /* ══ Iklan ══ */
+      function renderSponsors() {
+        const rows = state.ads.sponsors || [];
+        $('#sponsor-rows').innerHTML = rows.length ? rows.map((item, i) => `
+          <div class="sponsor-card" data-sponsor-row="${i}">
+            <div class="sponsor-card__head"><strong>Sponsor ${i + 1}</strong><button type="button" class="btn btn--ghost btn--sm" data-sponsor-remove="${i}">Hapus</button></div>
+            <label class="fld"><span class="fld__label">Nama sponsor</span><input class="inp" data-sponsor-field="name" value="${esc(item.name || '')}" /></label>
+            <label class="fld"><span class="fld__label">Alamat gambar logo</span><span class="imgrow"><input class="inp" data-sponsor-field="image" value="${esc(item.image || '')}" placeholder="/img/logo.jpg atau https://…" /><button type="button" class="btn btn--ghost btn--sm" data-sponsor-upload="${i}">Unggah…</button></span></label>
+            <label class="fld"><span class="fld__label">Tautan sponsor (opsional)</span><input class="inp" data-sponsor-field="href" value="${esc(item.href || '')}" placeholder="https://…" /></label>
+          </div>`).join('') : '<p class="note">Belum ada sponsor. Tambahkan logo untuk menampilkannya di situs.</p>';
+      }
+      function collectSponsors() {
+        return $$('[data-sponsor-row]').map(row => Object.fromEntries(
+          ['name', 'image', 'href'].map(key => [key, row.querySelector(`[data-sponsor-field="${key}"]`).value.trim()])
+        ));
+      }
+      $('#sponsor-add').addEventListener('click', () => {
+        state.ads.sponsors = collectSponsors();
+        if (state.ads.sponsors.length >= 20) return toast('Maksimal 20 sponsor.', true);
+        state.ads.sponsors.push({ name:'', image:'', href:'' }); renderSponsors();
+      });
+      $('#sponsor-rows').addEventListener('click', (e) => {
+        const remove = e.target.closest('[data-sponsor-remove]');
+        if (remove) { state.ads.sponsors = collectSponsors(); state.ads.sponsors.splice(Number(remove.dataset.sponsorRemove), 1); renderSponsors(); }
+        const upload = e.target.closest('[data-sponsor-upload]');
+        if (upload) { $('#sponsor-upload').dataset.index = upload.dataset.sponsorUpload; $('#sponsor-upload').click(); }
+      });
+      $('#sponsor-upload').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0]; const index = Number(e.target.dataset.index); e.target.value = '';
+        if (!file) return;
+        try {
+          const dataUrl = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file); });
+          const response = await fetch('/api/upload', { method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({filename:`sponsor-${file.name}`, dataUrl}) });
+          const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Unggah gagal.');
+          const field = $(`[data-sponsor-row="${index}"] [data-sponsor-field="image"]`);
+          if (field) field.value = data.path;
+          toast('Logo terunggah. Klik Simpan perubahan agar tayang.');
+        } catch (error) { toast(error.message, true); }
+      });
       function renderAds() {
+        renderSponsors();
         const slots = state.ads.adSlots || {};
         $('#slot-rows').innerHTML = Object.entries(slots)
           .map(
@@ -3226,6 +3294,10 @@ const SITE = 'Swara Bestari';
 
       $('#save-ads-btn').addEventListener('click', async () => {
         const ads = salin(state.ads);
+        ads.sponsors = collectSponsors();
+        if (ads.sponsors.some(s => !s.name || !s.image || !/^(?:\/(?!\/)|https:\/\/)/i.test(s.image) || (s.href && !/^https?:\/\//i.test(s.href)))) {
+          toast('Isi nama dan alamat logo yang valid; tautan sponsor harus http atau https.', true); return;
+        }
         $$('[data-slot]').forEach((el) => {
           const key = el.dataset.slot;
           if (ads.adSlots[key]) ads.adSlots[key][el.dataset.field] = el.value;
@@ -3589,40 +3661,43 @@ const SITE = 'Swara Bestari';
         toast('Laporan diunduh sebagai berkas teks.');
       });
 
-      /* Pilih rentang 7/30/90 hari lalu muat ulang angkanya dari Supabase. */
-      $$('.stv__tab').forEach((b) =>
-        b.addEventListener('click', async () => {
-          const hari = Number(b.dataset.hari) || 30;
-          $$('.stv__tab').forEach((x) => x.classList.toggle('is-on', x === b));
-          try {
-            const r = await fetch(`${API}?action=stats&days=${hari}`, { credentials: 'same-origin' });
-            const data = await r.json().catch(() => ({}));
-            if (!r.ok) throw new Error(data.error || 'Gagal memuat statistik.');
-            state.stats = data.stats;
-            renderStats();
-            renderKpi();
-            renderSpark();
-            toast(`Statistik ${hari} hari dimuat.`);
-          } catch (e) {
-            toast(e.message, true);
-          }
-        })
-      );
-
-      $('#stats-refresh')?.addEventListener('click', async () => {
-        const hari = state.stats?.hari || 30;
+      /* Polling hanya saat tab statistik terlihat. Respons lama tidak boleh
+         menimpa rentang yang baru dipilih. */
+      let statsHari = 30;
+      let statsRequest = 0;
+      async function refreshStats(manual = false) {
+        const hari = statsHari;
+        const request = ++statsRequest;
+        const status = $('#stats-live');
+        if (status) status.textContent = 'Memperbarui statistik…';
         try {
-          const r = await fetch(`${API}?action=stats&days=${hari}`, { credentials: 'same-origin' });
+          const r = await fetch(`${API}?action=stats&days=${hari}`, { credentials: 'same-origin', cache: 'no-store' });
           const data = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error(data.error || 'Gagal memuat statistik.');
-          state.stats = data.stats;
-          renderStats();
-          renderKpi();
-          renderSpark();
-          toast('Statistik disegarkan.');
+          if (request !== statsRequest) return;
+          state.stats = { ...data.stats, hari };
+          renderStats(); renderKpi(); renderSpark();
+          if (status) status.textContent = data.stats?.tersedia === false
+            ? 'Statistik tidak tersedia · akan dicoba lagi'
+            : `Diperbarui ${new Date().toLocaleTimeString('id-ID')} · otomatis setiap 30 detik`;
+          if (manual) toast(data.stats?.tersedia === false ? 'Statistik belum tersedia.' : 'Statistik disegarkan.', data.stats?.tersedia === false);
         } catch (e) {
-          toast(e.message, true);
+          if (request !== statsRequest) return;
+          if (status) status.textContent = 'Pembaruan gagal · akan dicoba lagi';
+          if (manual) toast(e.message, true);
         }
+      }
+      $$('.stv__tab').forEach((b) => b.addEventListener('click', () => {
+        statsHari = Number(b.dataset.hari) || 30;
+        $$('.stv__tab').forEach((x) => x.classList.toggle('is-on', x === b));
+        refreshStats(true);
+      }));
+      $('#stats-refresh')?.addEventListener('click', () => refreshStats(true));
+      setInterval(() => {
+        if (!document.hidden && !$('#app').hidden && !$('[data-view="stats"].view').hidden) refreshStats();
+      }, 30000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && !$('#app').hidden && !$('[data-view="stats"].view').hidden) refreshStats();
       });
 
       /* ══ Pengaturan ══ */

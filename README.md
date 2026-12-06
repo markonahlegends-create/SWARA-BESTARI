@@ -166,4 +166,19 @@ Paket: Lentera Rp 4,5 jt/bln · Candra Rp 15 jt/bln · Bestari Rp 45 jt/kuartal.
 ## Kontak redaksi
 
 +62 819-4993-5400 · redaksi@swarabestari.id
-Yogyakarta — Bandung, Indonesia
+Cilegon - Banten, Indonesia
+
+### Menyiapkan statistik kunjungan
+
+Statistik memerlukan proyek Supabase aktif. Di SQL Editor proyek yang memang
+diperuntukkan bagi Swara Bestari, jalankan `supabase/skema-statistik.sql`, lalu
+isi `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` di environment Vercel dan
+lakukan deploy ulang. Jangan pernah menaruh service role key di kode browser.
+Skema ini tidak menghapus data saat dijalankan ulang. Proyek yang sedang paused
+harus dipulihkan oleh pemilik proyek; tanpa database yang sehat, dashboard akan
+menampilkan alasan kegagalan, bukan angka rekaan. Dashboard memperbarui statistik
+setiap 30 detik saat panel statistik terlihat; halaman /iklan diperbarui saat build.
+
+Logo sponsor dapat ditambah melalui Dashboard → Ruang Iklan → Logo sponsor.
+Isi nama, unggah logo atau masukkan URL gambar, dan simpan perubahan. Logo muncul
+di bagian mitra pada halaman publik setelah build selesai.

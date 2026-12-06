@@ -618,6 +618,15 @@ export async function ALL({ request }) {
       const input = await request.json();
       const { data: current, sha } = await readFile(FILES.ads);
       const ads = current || {};
+      // Sponsor dibatasi dan divalidasi di server, bukan hanya di browser.
+      if (input.sponsors !== undefined) {
+        if (!Array.isArray(input.sponsors) || input.sponsors.length > 20 || input.sponsors.some((s) =>
+          !s || typeof s.name !== 'string' || !s.name.trim() || s.name.length > 120 ||
+          typeof s.image !== 'string' || s.image.length > 500 || !/^(?:\/(?!\/)|https:\/\/)/i.test(s.image) ||
+          (s.href && (typeof s.href !== 'string' || s.href.length > 500 || !/^https?:\/\//i.test(s.href)))
+        )) return json({ error: 'Data sponsor tidak valid.' }, 400);
+        ads.sponsors = input.sponsors.map((s) => ({ name: s.name.trim(), image: s.image.trim(), href: (s.href || '').trim() }));
+      }
       // Hanya bagian yang dikirim yang ditimpa.
       for (const key of ['adSlots', 'adPackages', 'audience', 'adFormats']) {
         if (input[key] !== undefined) ads[key] = input[key];
