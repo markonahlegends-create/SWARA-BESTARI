@@ -217,5 +217,11 @@
       "rate": "Rp 850.000 / bulan"
     }
   ],
-  "sponsors": []
+  "sponsors": [
+    {
+      "name": "Bestari Kids",
+      "image": "/img/sponsor-bestari-kids-logo-trans-3xg52.png",
+      "href": ""
+    }
+  ]
 }
