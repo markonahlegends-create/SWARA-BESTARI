@@ -82,6 +82,10 @@ const SITE = 'Swara Bestari';
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
             Statistik
           </button>
+          <button class="snav" data-view="marketing">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg>
+            Marketing
+          </button>
           <button class="snav" data-view="settings">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>
             Pengaturan
@@ -505,6 +509,26 @@ const SITE = 'Swara Bestari';
               </div>
             </div>
             <pre class="stp__lapor" id="lapor-isi">Belum ada data.</pre>
+          </div>
+        </section>
+
+        <!-- ═══ MARKETING: CRM manual, tanpa pengiriman otomatis ═══ -->
+        <section class="view" data-view="marketing" hidden>
+          <header class="vh"><div><span class="eyebrow">Kemitraan &amp; pertumbuhan</span><h1 class="vh__title">Marketing</h1></div><div class="vh__actions"><button type="button" class="btn btn--ghost" id="m-refresh">Muat ulang</button></div></header>
+          <div class="panel m-banner"><strong>Fondasi database &amp; laporan</strong><p>Daftar ini untuk riset dan pemantauan manual. AI, Gmail, pengiriman dan pengingat otomatis belum aktif. Jadwal di sini hanya catatan, bukan jadwal kirim. Kontak publik belum tentu memberi izin pemasaran.</p></div>
+          <div class="m-kpis" id="m-kpis" aria-label="Ringkasan pipeline"></div>
+          <div class="panel"><div class="panel__h"><div><h2 class="panel__t">Tambah calon mitra</h2><p class="stp__sub">Gunakan kontak organisasi yang relevan dan cantumkan halaman sumber.</p></div></div>
+            <form id="m-add" class="m-form">
+              <label class="fld"><span class="fld__label">Organisasi</span><input class="inp" name="organisasi" maxlength="160" required /></label>
+              <label class="fld"><span class="fld__label">Email</span><input class="inp" name="email" type="email" maxlength="254" required /></label>
+              <label class="fld"><span class="fld__label">Bidang / lokasi</span><input class="inp" name="bidang" maxlength="200" /></label>
+              <label class="fld"><span class="fld__label">URL sumber publik</span><input class="inp" name="sumber" type="url" maxlength="1000" required /></label>
+              <div><button class="btn btn--gold" type="submit">Tambah kontak</button></div>
+            </form>
+          </div>
+          <div class="panel"><div class="panel__h"><div><h2 class="panel__t">Database &amp; progres</h2><p class="stp__sub">Status dan hasil diperbarui manual; maksimal 1.000 kontak terbaru ditampilkan.</p></div></div>
+            <label class="fld"><span class="fld__label">Cari organisasi, email, bidang atau status</span><input class="inp" type="search" id="m-search" placeholder="Cari kontak…" /></label>
+            <p id="m-message" role="status" aria-live="polite">Buka menu ini untuk memuat database.</p><div class="m-list" id="m-list"></div>
           </div>
         </section>
 
@@ -2010,6 +2034,14 @@ const SITE = 'Swara Bestari';
       .sponsor-admin { display:grid; gap:1rem; }
       .sponsor-card { border:1px solid var(--line); border-radius:8px; padding:1rem; display:grid; gap:.75rem; }
       .sponsor-card__head { display:flex; justify-content:space-between; align-items:center; gap:1rem; }
+      .m-banner { border-left:4px solid #b08736; line-height:1.6; }
+      .m-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:1rem; margin-bottom:1rem; }
+      .m-kpi { background:#fff; border-radius:10px; padding:1rem; box-shadow:0 3px 18px rgba(24,31,45,.045); }
+      .m-kpi strong { display:block; font-size:1.65rem; } .m-kpi span { color:#68707a; font-size:.8rem; }
+      .m-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:1rem; align-items:end; }
+      .m-list { display:grid; gap:1rem; margin-top:1rem; } .m-card { border:1px solid #e5e5e5; border-radius:8px; padding:1rem; display:grid; gap:.8rem; }
+      .m-card h3 { margin:0; overflow-wrap:anywhere; } .m-card p { margin:0; overflow-wrap:anywhere; } .m-card a { overflow-wrap:anywhere; }
+      .m-card__fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:.8rem; }
       @media(max-width:640px) { .stv__kpi { grid-template-columns:repeat(2,minmax(0,1fr)); } .stk__val { font-size:1.55rem; } }
     </style>
 
@@ -2078,6 +2110,7 @@ const SITE = 'Swara Bestari';
         $('#main').scrollTop = 0;
         window.scrollTo(0, 0);
         if (name === 'stats') refreshStats();
+        if (name === 'marketing') refreshMarketing();
       }
       $('#side-nav').addEventListener('click', (e) => {
         const b = e.target.closest('.snav');
@@ -2086,6 +2119,47 @@ const SITE = 'Swara Bestari';
       document.addEventListener('click', (e) => {
         const g = e.target.closest('[data-goto]');
         if (g) showView(g.dataset.goto);
+      });
+
+      /* CRM manual: jadwal hanya pengingat dalam database, tidak memicu email. */
+      let marketingKontak = [];
+      const marketingLabels = { riset:'Riset', ditinjau:'Ditinjau', dihubungi:'Dihubungi', berdiskusi:'Berdiskusi', berhasil:'Berhasil', ditolak:'Ditolak', berhenti:'Berhenti / jangan hubungi' };
+      async function refreshMarketing() {
+        $('#m-message').textContent = 'Memuat database…';
+        try {
+          const data = await api('marketing-list');
+          marketingKontak = Array.isArray(data.kontak) ? data.kontak : [];
+          renderMarketing();
+        } catch (e) { marketingKontak = []; $('#m-kpis').replaceChildren(); $('#m-list').replaceChildren(); $('#m-message').textContent = e.message || 'Database tidak tersedia.'; }
+      }
+      function renderMarketing() {
+        const boxes = [['Kontak', marketingKontak.length], ['Riset', marketingKontak.filter(c => c.status === 'riset').length], ['Berdiskusi', marketingKontak.filter(c => c.status === 'berdiskusi').length], ['Berhasil', marketingKontak.filter(c => c.status === 'berhasil').length]];
+        const kpis = $('#m-kpis'); kpis.replaceChildren();
+        boxes.forEach(([label, value]) => { const box = document.createElement('div'); box.className = 'm-kpi'; const n = document.createElement('strong'); n.textContent = String(value); const l = document.createElement('span'); l.textContent = label; box.append(n,l); kpis.append(box); });
+        const q = $('#m-search').value.trim().toLowerCase();
+        const filtered = marketingKontak.filter(c => [c.organisasi,c.email,c.bidang,marketingLabels[c.status]].some(x => String(x || '').toLowerCase().includes(q)));
+        $('#m-message').textContent = `${filtered.length} kontak ditampilkan. Semua status dicatat manual.`;
+        const list = $('#m-list'); list.replaceChildren();
+        filtered.forEach(c => {
+          const card = document.createElement('form'); card.className = 'm-card';
+          card.innerHTML = '<div><h3></h3><p class="m-email"></p><p class="m-bidang"></p><a class="m-sumber" target="_blank" rel="noopener noreferrer">Lihat sumber ↗</a></div><div class="m-card__fields"><label class="fld"><span class="fld__label">Status manual</span><select class="inp m-status"></select></label><label class="fld"><span class="fld__label">Tindak lanjut (waktu lokal)</span><input class="inp m-date" type="datetime-local" /></label></div><label class="fld"><span class="fld__label">Catatan / hasil</span><textarea class="inp inp--area m-note" rows="2" maxlength="2000"></textarea></label><div><button class="btn btn--ghost btn--sm" type="submit">Simpan progres</button></div>';
+          card.querySelector('h3').textContent = c.organisasi;
+          card.querySelector('.m-email').textContent = c.email;
+          card.querySelector('.m-bidang').textContent = c.bidang || 'Bidang belum dicatat';
+          const link = card.querySelector('.m-sumber'); try { const u = new URL(c.sumber); if (!['http:','https:'].includes(u.protocol)) throw new Error(); link.href = u.href; } catch { link.removeAttribute('href'); link.textContent = 'Sumber tidak valid'; }
+          const select = card.querySelector('.m-status'); Object.entries(marketingLabels).forEach(([v,l]) => { const option = document.createElement('option'); option.value = v; option.textContent = l; select.append(option); }); select.value = c.status;
+          const date = card.querySelector('.m-date'); if (c.tindak_lanjut) { const d = new Date(c.tindak_lanjut); if (!Number.isNaN(d.getTime())) date.value = new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,16); }
+          card.querySelector('.m-note').value = c.catatan || '';
+          card.addEventListener('submit', async e => { e.preventDefault(); const btn = card.querySelector('button'); btn.disabled = true; try { await api('marketing-update', { id:c.id, status:select.value, catatan:card.querySelector('.m-note').value, tindak_lanjut:date.value ? new Date(date.value).toISOString() : null }); toast('Progres disimpan.'); await refreshMarketing(); } catch (err) { toast(err.message, true); } finally { btn.disabled = false; } });
+          list.append(card);
+        });
+      }
+      $('#m-refresh').addEventListener('click', refreshMarketing);
+      $('#m-search').addEventListener('input', renderMarketing);
+      $('#m-add').addEventListener('submit', async e => {
+        e.preventDefault(); const form=e.currentTarget; const btn=form.querySelector('button'); const fields=new FormData(form); btn.disabled=true;
+        try { await api('marketing-add', Object.fromEntries(fields.entries())); form.reset(); toast('Kontak ditambahkan sebagai riset.'); await refreshMarketing(); }
+        catch (err) { toast(err.message, true); } finally { btn.disabled=false; }
       });
 
       /* ══ Masuk / keluar ══ */

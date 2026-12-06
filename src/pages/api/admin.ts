@@ -31,6 +31,7 @@
 import crypto from 'node:crypto';
 import { bersihkanHtml, adaIsiHtml } from '../../data/sanitize.js';
 import { statistikUntukDashboard, formatDurasi } from '../../data/statistik.mjs';
+import { daftarKontak, tambahKontak, ubahKontak } from '../../data/marketing.mjs';
 
 export const prerender = false;
 
@@ -390,6 +391,19 @@ export async function ALL({ request }) {
   }
 
   try {
+    // CRM: sesi admin wajib; operasi mutasi hanya menerima JSON same-origin.
+    if (action.startsWith('marketing-')) {
+      if (action === 'marketing-list' && method === 'GET') return json({ kontak: await daftarKontak() });
+      if (method !== 'POST') return json({ error: 'Metode tidak diizinkan.' }, 405);
+      const origin = request.headers.get('origin');
+      if (!origin || origin !== url.origin || !request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
+        return json({ error: 'Permintaan tidak sah.' }, 403);
+      }
+      const body = await request.json();
+      if (action === 'marketing-add') return json({ kontak: await tambahKontak(body) });
+      if (action === 'marketing-update') return json({ kontak: await ubahKontak(body) });
+      return json({ error: 'Tindakan tidak dikenal.' }, 404);
+    }
     /* ── Baca seluruh konten ── */
     if (action === 'content') {
       // `traffic` tidak lagi dibaca: statistik datang dari Supabase.
