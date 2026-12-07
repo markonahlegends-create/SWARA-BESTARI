@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { initSponsors } from '../../src/scripts/sponsors.mjs';
 
-const dom = new JSDOM('<div data-sponsor-viewport><div data-sponsor-window><ul data-sponsor-list><li></li><li></li><li></li><li></li></ul></div><button data-sponsor-toggle hidden></button></div>');
+const dom = new JSDOM('<div data-sponsor-viewport><div data-sponsor-window><ul data-sponsor-list><li></li><li></li><li></li><li></li></ul></div></div>');
 const { window } = dom;
 const viewport = window.document.querySelector('[data-sponsor-viewport]');
 const clip = viewport.querySelector('[data-sponsor-window]');
@@ -12,16 +12,8 @@ let width = 600;
 Object.defineProperty(clip, 'clientWidth', { get: () => width });
 for (const item of list.children) item.getBoundingClientRect = () => ({ width: 150 });
 const dispose = initSponsors(viewport);
-const button = viewport.querySelector('button');
 assert.ok(viewport.classList.contains('is-scrolling'), 'empat logo bergerak pada desktop');
-assert.equal(button.hidden, false);
-button.click();
-assert.ok(viewport.classList.contains('is-paused'));
-assert.equal(button.getAttribute('aria-pressed'), 'true');
-button.click();
-assert.ok(!viewport.classList.contains('is-paused'));
-assert.ok(viewport.classList.contains('is-scrolling'), 'animasi kembali berjalan setelah jeda');
-assert.equal(button.textContent, 'Jeda animasi');
+assert.equal(viewport.querySelector('[data-sponsor-toggle]'), null, 'tombol jeda dihapus');
 clip.dispatchEvent(new window.FocusEvent('focusin', { bubbles: true }));
 assert.ok(viewport.classList.contains('is-focused'));
 clip.dispatchEvent(new window.FocusEvent('focusout', { bubbles: true }));
@@ -29,7 +21,6 @@ assert.ok(!viewport.classList.contains('is-focused'));
 list.lastElementChild.remove(); list.lastElementChild.remove();
 width = 600; window.dispatchEvent(new window.Event('resize'));
 assert.ok(!viewport.classList.contains('is-scrolling'), 'dua logo muat dan diam');
-assert.ok(button.hidden);
 width = 250; window.dispatchEvent(new window.Event('resize'));
 assert.ok(viewport.classList.contains('is-scrolling'), 'dua logo meluap dan bergerak');
 width = 0; window.dispatchEvent(new window.Event('resize'));
@@ -48,7 +39,7 @@ const page = new JSDOM(fs.readFileSync('dist/client/tentang/index.html', 'utf8')
 const logos = page.querySelectorAll('[data-sponsor-list] .sponsors__item');
 const copy = page.querySelector('.sponsors__list--copy');
 if (logos.length) {
-  assert.ok(page.querySelector('[data-sponsor-toggle]'));
+  assert.equal(page.querySelector('[data-sponsor-toggle]'), null);
   assert.equal(copy?.getAttribute('aria-hidden'), 'true');
   assert.ok(copy?.hasAttribute('inert'));
   assert.equal(copy.querySelectorAll('a').length, 0);
@@ -60,5 +51,5 @@ for (const path of ['tentang', 'iklan', 'podcast']) {
   assert.ok(html.includes('mailto:alvarendrakusumah1804@gmail.com'));
   assert.doesNotMatch(html, /(?:redaksi|iklan|podcast|tulisan)@swarabestari\.id/);
 }
-console.log('✅ Sponsor: kontrol, gerak, aksesibilitas, format asli dan email resmi.');
+console.log('✅ Sponsor: gerak, fokus keyboard, format asli dan email resmi.');
 dom.window.close();
