@@ -1,8 +1,5 @@
 ---
 import { nav, secondaryNav, site } from '../data/site.js';
-import { shortDate } from '../data/articles.js';
-
-const today = shortDate(new Date().toISOString().slice(0, 10));
 const path = Astro.url.pathname;
 ---
 
@@ -12,7 +9,7 @@ const path = Astro.url.pathname;
     <div class="topbar__inner">
       <span class="topbar__item">
         <span class="topbar__dot"></span>
-        Edisi {today}
+        Edisi <time data-edisi>hari ini</time>
       </span>
       <span class="topbar__sep"></span>
       <span class="topbar__item topbar__hide">Cilegon — {site.established}</span>
@@ -616,3 +613,8 @@ const path = Astro.url.pathname;
     .shelf-btn__dot { top: 5px; right: 5px; }
   }
 </style>
+
+<script>
+  import { initTanggalEdisi } from '../scripts/tanggal-edisi.mjs';
+  initTanggalEdisi(document);
+</script>

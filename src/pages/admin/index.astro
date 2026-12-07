@@ -656,7 +656,7 @@ const SITE = 'Swara Bestari';
                     <div class="wed__group">
                       <button type="button" class="wed__b" data-act="link" title="Sisipkan tautan (Ctrl+K)">🔗</button>
                       <button type="button" class="wed__b" data-cmd="unlink" title="Lepas tautan">⛓</button>
-                      <button type="button" class="wed__b" data-act="img" title="Sisipkan gambar">🖼</button>
+                      <button type="button" class="wed__b" data-act="img" title="Unggah dan sisipkan gambar" aria-label="Unggah dan sisipkan gambar">🖼</button>
                       <button type="button" class="wed__b" data-act="video" title="Sisipkan video YouTube">▶</button>
                       <button type="button" class="wed__b" data-act="btn" title="Sisipkan tombol tautan">▭</button>
                       <button type="button" class="wed__b" data-cmd="insertHorizontalRule" title="Garis pemisah">—</button>
@@ -670,6 +670,8 @@ const SITE = 'Swara Bestari';
                     <span class="wed__path" id="wed-path" aria-live="polite">Paragraf</span>
                   </div>
 
+                  <input type="file" id="wed-image-input" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden />
+                  <p class="fld__hint" id="wed-image-note" role="status" aria-live="polite">Letakkan kursor di isi tulisan, lalu pilih tombol gambar untuk mengunggah foto.</p>
                   {/* contenteditable: satu-satunya bidang tulis.
                       Enter menghasilkan <p> / <div> baru secara alami, dan
                       Shift+Enter menyisipkan <br> — persis perilaku WordPress. */}
@@ -2692,8 +2694,14 @@ const SITE = 'Swara Bestari';
         if (!area) return;
         area.focus();
         try {
-          document.execCommand('insertHTML', false, html);
-        } catch {
+          if (document.execCommand('insertHTML', false, html)) return;
+        } catch { /* fallback untuk peramban tanpa execCommand */ }
+        const sel = window.getSelection();
+        if (sel?.rangeCount && area.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+          const range = sel.getRangeAt(0);
+          range.deleteContents();
+          range.insertNode(range.createContextualFragment(html));
+        } else {
           area.insertAdjacentHTML('beforeend', html);
         }
       }
@@ -2841,18 +2849,14 @@ const SITE = 'Swara Bestari';
         }
 
         if (aksi === 'img') {
-          const src = prompt(
-            'Alamat gambar (mis. /img/hero-kronik.jpg) atau tempel URL https://…',
-             (IMAGES[0] && IMAGES[0][0]) || '/img/hero-kronik.jpg'
-          );
-          if (!src) return;
-          const ket = prompt('Keterangan gambar (opsional):', '') || '';
-          const alt = ket || 'Ilustrasi';
-          wedSisip(
-            `<figure><img src="${src.replace(/"/g, '&quot;')}" alt="${alt.replace(/"/g, '&quot;')}">${
-              ket ? `<figcaption>${ket.replace(/</g, '&lt;')}</figcaption>` : ''
-            }</figure><p><br></p>`
-          );
+          if (wedUnggahBerjalan) return;
+          // Simpan kursor sebelum pemilih berkas mengambil fokus.
+          const area = wedArea();
+          const sel = window.getSelection();
+          if (sel?.rangeCount && area?.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+            wedRangeGambar = sel.getRangeAt(0).cloneRange();
+          }
+          $('#wed-image-input').click();
           return;
         }
 
@@ -2872,6 +2876,77 @@ const SITE = 'Swara Bestari';
           const alamat = prompt('Alamat tujuan:', '/arsip') || '';
           if (!alamat) return;
           wedSisip(`<p><a class="btn" href="${alamat.replace(/"/g, '&quot;')}">${teks.replace(/</g, '&lt;')}</a></p>`);
+        }
+      });
+
+      let wedRangeGambar = null;
+      let wedUnggahBerjalan = false;
+      // Pertahankan posisi juga ketika tombol gambar dipilih dengan keyboard.
+      document.addEventListener('selectionchange', () => {
+        const area = wedArea();
+        const sel = window.getSelection();
+        if (area && sel?.rangeCount && area.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+          wedRangeGambar = sel.getRangeAt(0).cloneRange();
+        }
+      });
+
+      $('#wed-image-input').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const area = wedArea();
+        const note = $('#wed-image-note');
+        const btn = $('#save-article-btn');
+        const range = wedRangeGambar?.cloneRange();
+        const caption = prompt('Keterangan foto (opsional):', '');
+        if (caption === null) { e.target.value = ''; return; }
+        wedUnggahBerjalan = true;
+        btn.disabled = true;
+        area.contentEditable = 'false';
+        note.textContent = 'Mengompres dan mengunggah foto…';
+        try {
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error('Berkas tidak dapat dibaca.'));
+            reader.readAsDataURL(file);
+          });
+          const res = await fetch('/api/upload', {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename: file.name, dataUrl }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Unggah gagal.');
+          if (typeof data.path !== 'string' || !/^\/img\/[a-z0-9.-]+$/i.test(data.path)) {
+            throw new Error('Alamat foto hasil unggahan tidak valid.');
+          }
+          area.contentEditable = 'true';
+          area.focus();
+          const sel = window.getSelection();
+          if (range && area.contains(range.commonAncestorContainer)) {
+            range.collapse(false);
+            sel.removeAllRanges();
+            sel.addRange(range);
+          } else {
+            const akhir = document.createRange();
+            akhir.selectNodeContents(area);
+            akhir.collapse(false);
+            sel.removeAllRanges();
+            sel.addRange(akhir);
+          }
+          const html = `<figure><img src="${esc(data.path)}" alt="${esc(caption || 'Foto artikel')}">${caption ? `<figcaption>${esc(caption)}</figcaption>` : ''}</figure><p><br></p>`;
+          wedSisip(html);
+          wedTandaiKosong();
+          note.textContent = 'Foto disisipkan. Simpan artikel; foto akan tampil setelah situs dibangun ulang.';
+          toast('Foto berhasil diunggah dan disisipkan.');
+        } catch (ex) {
+          note.textContent = 'Gagal mengunggah foto. Coba lagi.';
+          toast(ex.message || 'Unggah gagal.', true);
+        } finally {
+          area.contentEditable = 'true';
+          wedUnggahBerjalan = false;
+          btn.disabled = false;
+          e.target.value = '';
         }
       });
 
@@ -2943,6 +3018,8 @@ const SITE = 'Swara Bestari';
       }
 
       function openEditor(a) {
+        wedRangeGambar = null;
+        $('#wed-image-note').textContent = 'Letakkan kursor di isi tulisan, lalu pilih tombol gambar untuk mengunggah foto.';
         const isNew = !a;
         $('#drawer-title').textContent = isNew ? 'Artikel baru' : 'Ubah artikel';
 
@@ -3018,6 +3095,7 @@ const SITE = 'Swara Bestari';
       }
 
       function closeEditor() {
+        if (wedUnggahBerjalan) { toast('Tunggu hingga unggahan foto selesai.', true); return; }
         $('#drawer').hidden = true;
         document.body.style.overflow = '';
       }
@@ -3054,6 +3132,7 @@ const SITE = 'Swara Bestari';
 
       $('#article-form').addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (wedUnggahBerjalan) { toast('Tunggu hingga unggahan foto selesai.', true); return; }
         const btn = $('#save-article-btn');
         const err = $('#drawer-err');
         btn.disabled = true;
