@@ -105,11 +105,11 @@
       "rate": "Rp1.000.000 / bulan",
       "note": "Kartu di dalam grid kanal, menyatu dengan tata letak editorial.",
       "slot": "sb-compact-grid",
-      "active": true,
-      "image": "/img/iklan-compact-poster-komik-indie-berlatar-krem-ck4oz.jpg",
-      "href": "https://lynk.id/studioseni",
-      "brand": "STUDIO SENI",
-      "headline": "PROMO AKHIR TAHUN",
+      "active": false,
+      "image": "",
+      "href": "",
+      "brand": "",
+      "headline": "",
       "label": "Compact dalam daftar"
     }
   },
