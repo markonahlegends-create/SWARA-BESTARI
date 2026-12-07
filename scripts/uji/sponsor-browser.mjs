@@ -126,24 +126,35 @@ try {
       console.log('✅ Perubahan lebar layar: deretan pendek tidak berkedip atau terjebak');
     } finally { await browser.close(); }
   }
-  {
+  for (const width of [375, 1176, 1440]) {
     const browser = await chromium.launch(options);
     try {
-      const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+      const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
       await page.route('**/*', route => route.request().url().startsWith(url) ? route.continue() : route.abort());
       await page.goto(url, { waitUntil: 'load' });
-      let m = await measure(page);
-      assert.equal(m.animation, 'none', 'kurangi gerak awalnya diam');
-      assert.ok(m.scrollWidth <= m.clipWidth + 1, 'semua logo membungkus tanpa scrollbar');
-      assert.ok(new Set(m.y).size > 1);
-      assert.equal(await page.locator('[data-sponsor-toggle]').textContent(), 'Mulai animasi');
-      await page.locator('[data-sponsor-toggle]').click();
-      m = await measure(page);
-      assert.equal(m.animation, 'sponsor-marquee');
-      assert.ok(m.duration > 10, 'permintaan manual tidak dipercepat oleh CSS global');
+      const m = await measure(page);
+      assert.equal(m.animation, 'sponsor-marquee', `${width}: tetap berjalan saat kurangi gerak aktif`);
+      assert.equal(m.overflow, 'hidden', `${width}: tidak ada scrollbar`);
+      assert.equal(m.scrollbar, 0, `${width}: tidak ada scrollbar horizontal`);
+      assert.ok(m.duration > 10, 'CSS global tidak mempercepat animasi');
+      assert.equal(new Set(m.y).size, 1, 'logo dalam satu baris');
+      assert.equal(await page.locator('[data-sponsor-toggle]').textContent(), 'Jeda animasi');
       await page.waitForTimeout(850);
-      assert.ok(m.x - (await measure(page)).x > 10, 'gerak dimulai ketika dipilih');
-      console.log('✅ Pengurangan gerak: tanpa scrollbar, diam secara bawaan, dapat dimulai secara sukarela');
+      assert.ok(m.x - (await measure(page)).x > 10, 'bergerak otomatis tanpa klik');
+      await page.locator('[data-sponsor-toggle]').click();
+      await page.waitForTimeout(100);
+      const paused = await measure(page);
+      await page.waitForTimeout(450);
+      assert.ok(Math.abs((await measure(page)).x - paused.x) < 1, 'tombol jeda tetap bekerja');
+      assert.equal(await page.locator('[data-sponsor-toggle]').textContent(), 'Mulai animasi');
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.waitForTimeout(200);
+      assert.ok(Math.abs((await measure(page)).x - paused.x) < 1, 'jeda tidak hilang saat preferensi berubah');
+      await page.locator('[data-sponsor-toggle]').click();
+      const resumed = await measure(page);
+      await page.waitForTimeout(450);
+      assert.ok(resumed.x - (await measure(page)).x > 5, 'animasi dapat dilanjutkan');
+      console.log(`✅ ${width}px kurangi gerak: bergerak otomatis, satu baris, dapat dijeda`);
     } finally { await browser.close(); }
   }
   {
