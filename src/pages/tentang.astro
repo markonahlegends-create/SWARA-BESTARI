@@ -79,6 +79,19 @@ import { site, rubrik } from '../data/site.js';
     </div>
   </section>
 
+  <!-- ═════════ REDAKSI ═════════ -->
+  <section class="section redaksi" id="redaksi" aria-labelledby="redaksi-title">
+    <div class="wrap">
+      <span class="eyebrow">Swara Bestari</span>
+      <h2 class="redaksi__title" id="redaksi-title">Susunan Redaksi</h2>
+      <dl class="redaksi__list">
+        <div><dt>Pimpinan Redaksi</dt><dd>Indra Kusumah</dd></div>
+        <div><dt>Pimpinan Perusahaan</dt><dd>Indra Kusumah</dd></div>
+        <div><dt>IT</dt><dd>Fadil</dd></div>
+      </dl>
+    </div>
+  </section>
+
   <!-- ═════════ PEDOMAN ═════════ -->
   <section class="section pd" id="pedoman">
     <div class="wrap pd__inner">
@@ -166,6 +179,12 @@ import { site, rubrik } from '../data/site.js';
 </Base>
 
 <style>
+  .redaksi { background: var(--paper-2); }
+  .redaksi__title { font-family: var(--serif-display); font-size: clamp(2rem, 4vw, 3rem); font-weight: 500; margin: .7rem 0 2rem; }
+  .redaksi__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 1.5rem; }
+  .redaksi__list div { border-top: 1px solid var(--line); padding-top: 1rem; }
+  .redaksi__list dt { font-family: var(--sans); color: var(--muted); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
+  .redaksi__list dd { font-family: var(--serif-display); font-size: 1.5rem; margin: .5rem 0 0; }
   /* ── pembuka ── */
   .ab { position: relative; background: var(--ink); color: var(--paper); overflow: hidden; padding-top: clamp(2.75rem, 6vw, 5.5rem); }
   .ab::before {
