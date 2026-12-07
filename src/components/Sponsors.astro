@@ -19,7 +19,8 @@ const safeHref = (href: unknown) => typeof href === 'string' && /^https?:\/\//i.
     <div class="sponsors__showcase">
       <div class="sponsors__bar"><span>Mitra &amp; sponsor</span><span aria-hidden="true">✳</span></div>
       {sponsors.length ? (
-        <div class:list={["sponsors__viewport", { "sponsors__viewport--single": sponsors.length === 1, "is-scrolling": sponsors.length >= 4 }]} data-sponsor-viewport aria-label="Daftar mitra dan sponsor">
+        <div class="sponsors__viewport" data-sponsor-viewport aria-label="Daftar mitra dan sponsor">
+          <div class="sponsors__window" data-sponsor-window>
           <div class="sponsors__track">
             <ul class="sponsors__list" data-sponsor-list>
               {sponsors.map((s: any) => <li class="sponsors__item">
@@ -32,7 +33,8 @@ const safeHref = (href: unknown) => typeof href === 'string' && /^https?:\/\//i.
               {sponsors.map((s: any) => <li class="sponsors__item"><div class="sponsors__card"><span class="sponsors__logo"><img src={s.image} alt="" loading="lazy" /></span><span class="sponsors__name">{s.name}</span></div></li>)}
             </ul>
           </div>
-          <button class="sponsors__toggle" type="button" data-sponsor-toggle aria-pressed="false">Jeda animasi</button>
+          </div>
+          <button class="sponsors__toggle" type="button" data-sponsor-toggle aria-pressed="false" hidden>Jeda animasi</button>
         </div>
       ) : <p class="sponsors__empty">Mari tumbuh dan berkarya bersama kami.</p>}
       <div class="sponsors__bottom"><span>Terima kasih telah menjadi bagian dari perjalanan kami.</span><span aria-hidden="true">SB / PARTNERS</span></div>
@@ -59,12 +61,13 @@ const safeHref = (href: unknown) => typeof href === 'string' && /^https?:\/\//i.
   .sponsors__bar, .sponsors__bottom { position:relative; display:flex; align-items:center; justify-content:space-between; gap:1rem; font-family:var(--sans); }
   .sponsors__bar { font-size:.67rem; text-transform:uppercase; letter-spacing:.17em; color:#8a662b; font-weight:600; margin-bottom:1.3rem; }
   .sponsors__bar span:last-child { font-size:1.15rem; color:#a78242; }
-  .sponsors__viewport { position:relative; min-width:0; overflow-x:auto; scrollbar-width:thin; scrollbar-color:#806b47 transparent; }
-  .sponsors__track { display:flex; width:max-content; }
-  .sponsors__list { display:flex; flex:none; gap:.75rem; list-style:none; margin:0; padding:0 .75rem 0 0; }
+  .sponsors__viewport { min-width:0; }
+  /* Tanpa JS atau dengan pengurangan gerak, semua logo terlihat sebagai
+     baris yang membungkus, tanpa scrollbar dan tanpa salinan. */
+  .sponsors__window { overflow:hidden; }
+  .sponsors__track { width:100%; }
+  .sponsors__list { display:flex; flex-wrap:wrap; justify-content:center; gap:.75rem; list-style:none; margin:0; padding:0; }
   .sponsors__list--copy { display:none; }
-  .sponsors__viewport--single .sponsors__track, .sponsors__viewport--single .sponsors__list { width:100%; }
-  .sponsors__viewport--single .sponsors__list { justify-content:center; padding-right:0; }
   .sponsors__item { flex:none; width:clamp(148px,15vw,190px); }
   .sponsors__card { display:flex; flex-direction:column; justify-content:center; align-items:center; gap:.9rem; height:156px; padding:.5rem 1rem; color:#24211d; text-decoration:none; transition:transform .25s; }
   a.sponsors__card:hover { transform:translateY(-3px); }
@@ -76,24 +79,27 @@ const safeHref = (href: unknown) => typeof href === 'string' && /^https?:\/\//i.
   .sponsors__bottom { margin-top:1.3rem; padding-top:1rem; color:#766b5c; font-size:.68rem; line-height:1.4; }
   .sponsors__bottom span:last-child { flex:none; color:#a4895d; font-size:.58rem; letter-spacing:.12em; }
   .sponsors__empty { margin:0; padding:1rem 0; color:#6b6256; }
-  .sponsors__viewport.is-scrolling { overflow:hidden; }
-  /* Setiap salinan minimal selebar viewport agar loop tetap penuh di desktop,
-     sekalipun semua logo muat. Lebar intrinsik tetap dipakai saat meluap. */
-  .is-scrolling .sponsors__track { min-width:200%; animation:sponsor-marquee var(--sponsor-duration, 30s) linear infinite; }
-  .is-scrolling .sponsors__list { min-width:50%; justify-content:space-around; }
+  /* Hanya mode bergerak menggunakan dua baris identik yang disambung. */
+  .is-scrolling .sponsors__track { display:flex; width:max-content; min-width:200%; animation:sponsor-marquee var(--sponsor-duration, 30s) linear infinite; }
+  .is-scrolling .sponsors__list { flex:none; flex-wrap:nowrap; min-width:50%; justify-content:space-around; padding-right:.75rem; }
   .is-scrolling .sponsors__list--copy { display:flex; }
   .is-scrolling.is-paused .sponsors__track { animation-play-state:paused; }
-  /* Tautan dapat dijangkau keyboard tanpa ikut bergerak saat difokuskan. */
-  .is-scrolling:has(.sponsors__card:focus-visible) { overflow-x:auto; }
-  .is-scrolling:has(.sponsors__card:focus-visible) .sponsors__track { animation:none; transform:none; min-width:0; }
-  .is-scrolling:has(.sponsors__card:focus-visible) .sponsors__list { min-width:0; }
-  .is-scrolling:has(.sponsors__card:focus-visible) .sponsors__list--copy { display:none; }
-  .sponsors__toggle { display:none; margin-top:.5rem; border:0; padding:.35rem .5rem; color:#6b5130; background:transparent; font-family:var(--sans); font-size:.7rem; cursor:pointer; }
+  /* Saat tautan logo difokuskan, tampilkan seluruh logo dalam baris diam
+     agar keyboard dapat menjangkau semuanya tanpa scrollbar. */
+  .is-scrolling.is-focused .sponsors__track { display:block; width:100%; min-width:0; animation:none; transform:none; }
+  .is-scrolling.is-focused .sponsors__list { flex-wrap:wrap; min-width:0; justify-content:center; padding:0; }
+  .is-scrolling.is-focused .sponsors__list--copy { display:none; }
+  .sponsors__toggle { margin-top:.5rem; border:0; padding:.35rem .5rem; color:#6b5130; background:transparent; font-family:var(--sans); font-size:.7rem; cursor:pointer; }
+  .sponsors__toggle[hidden] { display:none; }
   .sponsors__toggle:hover { text-decoration:underline; }
   .sponsors__toggle:focus-visible { outline:2px solid #8a662b; outline-offset:2px; }
-  .sponsors__viewport.is-scrolling[data-sponsor-ready] .sponsors__toggle { display:inline-block; }
   @keyframes sponsor-marquee { to { transform:translateX(-50%); } }
   @media(max-width:850px) { .sponsors__inner { grid-template-columns:1fr; gap:2rem; } .sponsors__intro { max-width:44rem; } }
   @media(max-width:480px) { .sponsors__showcase { border-radius:12px; } .sponsors__item { width:148px; } .sponsors__bottom span:last-child { display:none; } }
-  @media(prefers-reduced-motion:reduce) { .sponsors__card, .sponsors__cta span { transition:none; } .is-scrolling .sponsors__track { animation:none; } .is-scrolling .sponsors__list--copy { display:none; } .sponsors__viewport.is-scrolling { overflow-x:auto; } .sponsors__viewport.is-scrolling[data-sponsor-ready] .sponsors__toggle { display:none; } }
+  @media(prefers-reduced-motion:reduce) {
+    .sponsors__card, .sponsors__cta span { transition:none; }
+    /* Default diam; pengunjung boleh memilih sendiri untuk memulai animasi.
+       Global CSS memperkecil durasi dengan !important pada mode ini. */
+    .is-scrolling.is-motion-override .sponsors__track { animation-duration:var(--sponsor-duration, 30s) !important; }
+  }
 </style>
