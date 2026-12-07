@@ -62,8 +62,8 @@ const safeHref = (href: unknown) => typeof href === 'string' && /^https?:\/\//i.
   .sponsors__bar { font-size:.67rem; text-transform:uppercase; letter-spacing:.17em; color:#8a662b; font-weight:600; margin-bottom:1.3rem; }
   .sponsors__bar span:last-child { font-size:1.15rem; color:#a78242; }
   .sponsors__viewport { min-width:0; }
-  /* Tanpa JS atau dengan pengurangan gerak, semua logo terlihat sebagai
-     baris yang membungkus, tanpa scrollbar dan tanpa salinan. */
+  /* Tanpa JS, semua logo terlihat sebagai baris yang membungkus,
+     tanpa scrollbar dan tanpa salinan. */
   .sponsors__window { overflow:hidden; }
   .sponsors__track { width:100%; }
   .sponsors__list { display:flex; flex-wrap:wrap; justify-content:center; gap:.75rem; list-style:none; margin:0; padding:0; }
@@ -98,8 +98,8 @@ const safeHref = (href: unknown) => typeof href === 'string' && /^https?:\/\//i.
   @media(max-width:480px) { .sponsors__showcase { border-radius:12px; } .sponsors__item { width:148px; } .sponsors__bottom span:last-child { display:none; } }
   @media(prefers-reduced-motion:reduce) {
     .sponsors__card, .sponsors__cta span { transition:none; }
-    /* Default diam; pengunjung boleh memilih sendiri untuk memulai animasi.
-       Global CSS memperkecil durasi dengan !important pada mode ini. */
-    .is-scrolling.is-motion-override .sponsors__track { animation-duration:var(--sponsor-duration, 30s) !important; }
+    /* Sponsor bergerak otomatis atas permintaan pemilik situs. Override hanya
+       durasi global pada deretan ini; tombol jeda tetap tersedia. */
+    .is-scrolling .sponsors__track { animation-duration:var(--sponsor-duration, 30s) !important; }
   }
 </style>
