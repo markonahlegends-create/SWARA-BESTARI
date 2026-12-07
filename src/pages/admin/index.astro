@@ -800,7 +800,7 @@ const SITE = 'Swara Bestari';
     </div>
 
     <!-- ═══════════ PEMBERITAHUAN ═══════════ -->
-    <input type="file" id="ad-upload-input" accept="image/*" hidden />
+    <input type="file" id="ad-upload-input" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden />
     <div class="toast" id="toast" hidden></div>
 
     <style is:global>
@@ -2055,6 +2055,7 @@ const SITE = 'Swara Bestari';
          Statistik memakainya untuk mengubah angka Supabase menjadi
          laporan yang bisa dibaca admin maupun calon pengiklan. */
       import * as G from '../../data/grafik.mjs';
+      import { unggahBanner } from '../../scripts/unggah-banner.mjs';
       const $ = (sel) => document.querySelector(sel);
       const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
@@ -3389,7 +3390,7 @@ const SITE = 'Swara Bestari';
                     <input class="inp" data-ad-image="${key}" value="${esc(s.image || '')}" placeholder="/img/iklan-nama.jpg" />
                     <button type="button" class="btn btn--ghost btn--sm" data-ad-upload="${key}">Unggah…</button>
                   </div>
-                  <p class="fld__hint">Ukuran disarankan ${esc(s.size || '')} px. Logo & teks harus terbaca di layar ponsel.</p>
+                  <p class="fld__hint">Ukuran disarankan ${esc(s.size || '')} px. Berkas maksimal 25 MB; gambar dikompres menjadi JPG tanpa dipotong. Logo & teks harus terbaca di layar ponsel.</p>
                 </label>
 
                 <label class="fld">
@@ -3564,20 +3565,7 @@ const SITE = 'Swara Bestari';
         if (tombol) { tombol.disabled = true; tombol.textContent = 'Mengunggah…'; }
 
         try {
-          const dataUrl = await new Promise((res, rej) => {
-            const r = new FileReader();
-            r.onload = () => res(r.result);
-            r.onerror = rej;
-            r.readAsDataURL(file);
-          });
-          const res = await fetch('/api/upload', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ filename: `iklan-${key}-${file.name}`, dataUrl }),
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.error || 'Unggah gagal.');
+          const data = await unggahBanner(file, `iklan-${key}-${file.name}`);
 
           kartu.querySelector(`[data-ad-image="${key}"]`).value = data.path;
           const prev = kartu.querySelector('.adcard__preview');

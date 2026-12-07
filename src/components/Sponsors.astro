@@ -34,7 +34,6 @@ const safeHref = (href: unknown) => typeof href === 'string' && /^https?:\/\//i.
             </ul>
           </div>
           </div>
-          <button class="sponsors__toggle" type="button" data-sponsor-toggle aria-pressed="false" hidden>Jeda animasi</button>
         </div>
       ) : <p class="sponsors__empty">Mari tumbuh dan berkarya bersama kami.</p>}
       <div class="sponsors__bottom"><span>Terima kasih telah menjadi bagian dari perjalanan kami.</span><span aria-hidden="true">SB / PARTNERS</span></div>
@@ -83,23 +82,18 @@ const safeHref = (href: unknown) => typeof href === 'string' && /^https?:\/\//i.
   .is-scrolling .sponsors__track { display:flex; width:max-content; min-width:200%; animation:sponsor-marquee var(--sponsor-duration, 30s) linear infinite; }
   .is-scrolling .sponsors__list { flex:none; flex-wrap:nowrap; min-width:50%; justify-content:space-around; padding-right:.75rem; }
   .is-scrolling .sponsors__list--copy { display:flex; }
-  .is-scrolling.is-paused .sponsors__track { animation-play-state:paused; }
   /* Saat tautan logo difokuskan, tampilkan seluruh logo dalam baris diam
      agar keyboard dapat menjangkau semuanya tanpa scrollbar. */
   .is-scrolling.is-focused .sponsors__track { display:block; width:100%; min-width:0; animation:none; transform:none; }
   .is-scrolling.is-focused .sponsors__list { flex-wrap:wrap; min-width:0; justify-content:center; padding:0; }
   .is-scrolling.is-focused .sponsors__list--copy { display:none; }
-  .sponsors__toggle { margin-top:.5rem; border:0; padding:.35rem .5rem; color:#6b5130; background:transparent; font-family:var(--sans); font-size:.7rem; cursor:pointer; }
-  .sponsors__toggle[hidden] { display:none; }
-  .sponsors__toggle:hover { text-decoration:underline; }
-  .sponsors__toggle:focus-visible { outline:2px solid #8a662b; outline-offset:2px; }
   @keyframes sponsor-marquee { to { transform:translateX(-50%); } }
   @media(max-width:850px) { .sponsors__inner { grid-template-columns:1fr; gap:2rem; } .sponsors__intro { max-width:44rem; } }
   @media(max-width:480px) { .sponsors__showcase { border-radius:12px; } .sponsors__item { width:148px; } .sponsors__bottom span:last-child { display:none; } }
   @media(prefers-reduced-motion:reduce) {
     .sponsors__card, .sponsors__cta span { transition:none; }
     /* Sponsor bergerak otomatis atas permintaan pemilik situs. Override hanya
-       durasi global pada deretan ini; tombol jeda tetap tersedia. */
+       durasi global pada deretan ini; fokus keyboard tetap menghentikan gerak. */
     .is-scrolling .sponsors__track { animation-duration:var(--sponsor-duration, 30s) !important; }
   }
 </style>

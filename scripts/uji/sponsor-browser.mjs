@@ -6,6 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import { chromium } from 'playwright-core';
+import { randomBytes } from 'node:crypto';
+import sharp from 'sharp';
 
 const root = path.resolve('dist/client');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json' };
@@ -61,16 +63,7 @@ try {
       assert.equal(before.animation, 'sponsor-marquee', `${width}: animasi aktif`);
       assert.ok(before.x - after.x > 10, `${width}: posisi logo benar-benar bergeser (${before.x}, ${after.x})`);
       assert.ok(after.trackWidth >= after.clipWidth * 2 - 2, `${width}: lintasan cukup panjang`);
-      await page.locator('[data-sponsor-toggle]').click();
-      await page.waitForTimeout(100);
-      const paused = await measure(page);
-      await page.waitForTimeout(450);
-      const pausedAfter = await measure(page);
-      assert.ok(Math.abs(pausedAfter.x - paused.x) < 1, `${width}: jeda bekerja (${paused.x}, ${pausedAfter.x})`);
-      await page.locator('[data-sponsor-toggle]').click();
-      const resumed = await measure(page);
-      await page.waitForTimeout(450);
-      assert.ok(resumed.x - (await measure(page)).x > 5, `${width}: bergerak setelah dilanjutkan`);
+      assert.equal(await page.locator('[data-sponsor-toggle]').count(), 0, 'tombol jeda dihapus');
       // Uji sambungan loop: posisi salinan sesaat sebelum ulang = posisi asli sesaat sesudahnya.
       const seam = await page.evaluate(() => {
         const track = document.querySelector('.sponsors__track');
@@ -97,7 +90,7 @@ try {
         assert.ok(focused.scrollWidth <= focused.clipWidth + 1);
         assert.ok(new Set(focused.y).size > 1, 'logo membungkus saat fokus');
       }
-      console.log(`✅ ${width}px: logo bergerak, loop mulus, jeda dan tanpa scrollbar`);
+      console.log(`✅ ${width}px: logo bergerak, loop mulus, tanpa tombol dan scrollbar`);
     } finally { await browser.close(); }
   }
   {
@@ -138,23 +131,14 @@ try {
       assert.equal(m.scrollbar, 0, `${width}: tidak ada scrollbar horizontal`);
       assert.ok(m.duration > 10, 'CSS global tidak mempercepat animasi');
       assert.equal(new Set(m.y).size, 1, 'logo dalam satu baris');
-      assert.equal(await page.locator('[data-sponsor-toggle]').textContent(), 'Jeda animasi');
+      assert.equal(await page.locator('[data-sponsor-toggle]').count(), 0, 'tombol jeda dihapus');
       await page.waitForTimeout(850);
       assert.ok(m.x - (await measure(page)).x > 10, 'bergerak otomatis tanpa klik');
-      await page.locator('[data-sponsor-toggle]').click();
-      await page.waitForTimeout(100);
-      const paused = await measure(page);
-      await page.waitForTimeout(450);
-      assert.ok(Math.abs((await measure(page)).x - paused.x) < 1, 'tombol jeda tetap bekerja');
-      assert.equal(await page.locator('[data-sponsor-toggle]').textContent(), 'Mulai animasi');
       await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.waitForTimeout(200);
-      assert.ok(Math.abs((await measure(page)).x - paused.x) < 1, 'jeda tidak hilang saat preferensi berubah');
-      await page.locator('[data-sponsor-toggle]').click();
-      const resumed = await measure(page);
+      const switched = await measure(page);
       await page.waitForTimeout(450);
-      assert.ok(resumed.x - (await measure(page)).x > 5, 'animasi dapat dilanjutkan');
-      console.log(`✅ ${width}px kurangi gerak: bergerak otomatis, satu baris, dapat dijeda`);
+      assert.ok(switched.x - (await measure(page)).x > 5, 'animasi tetap berjalan setelah perubahan preferensi');
+      console.log(`✅ ${width}px kurangi gerak: bergerak otomatis, satu baris, tanpa tombol jeda`);
     } finally { await browser.close(); }
   }
   {
@@ -167,6 +151,59 @@ try {
       assert.equal(m.animation, 'none');
       assert.ok(m.scrollWidth <= m.clipWidth + 1, 'tanpa JavaScript logo tetap terlihat tanpa scrollbar');
       console.log('✅ Tanpa JavaScript: seluruh logo tetap dapat dilihat');
+    } finally { await browser.close(); }
+  }
+  {
+    const browser = await chromium.launch(options);
+    try {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      const ads = JSON.parse(fs.readFileSync('src/data/content/ads.json', 'utf8'));
+      let requestPayload = null;
+      let requestBytes = 0;
+      let fail = false;
+      await page.route('**/*', async route => {
+        const address = new URL(route.request().url());
+        if (address.pathname === '/api/admin') {
+          const action = address.searchParams.get('action');
+          const data = action === 'session' ? { authed: true }
+            : action === 'content' ? { articles: [], ads, settings: {site:{},rubrik:[],editorNote:{}}, podcast:{videos:[]},contributors:{people:[]},stats:{daily:[]} }
+            : { ok: true };
+          return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) });
+        }
+        if (address.pathname === '/api/upload') {
+          const body = route.request().postData();
+          requestBytes = Buffer.byteLength(body);
+          requestPayload = JSON.parse(body);
+          if (fail) return route.fulfill({ status: 413, contentType: 'text/plain', body: 'Request Entity Too Large' });
+          return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({path:'/img/banner-uji.jpg',bytes:500000}) });
+        }
+        if (route.request().url().startsWith(url)) return route.continue();
+        return route.abort();
+      });
+      await page.goto(url + 'admin/', { waitUntil: 'load' });
+      await page.locator('.snav[data-view="ads"]').click();
+      await page.locator('[data-slot-card="billboard"]').waitFor();
+      const raw = randomBytes(2000 * 1000 * 3);
+      const png = await sharp(raw, {raw:{width:2000,height:1000,channels:3}}).png().toBuffer();
+      assert.ok(png.length > 4_500_000, 'gambar uji cukup besar untuk mengulang galat awal');
+      let chooserPromise = page.waitForEvent('filechooser');
+      await page.locator('[data-ad-upload="billboard"]').click();
+      await (await chooserPromise).setFiles({name:'banner-besar.png',mimeType:'image/png',buffer:png});
+      await page.waitForFunction(() => document.querySelector('[data-ad-image="billboard"]').value === '/img/banner-uji.jpg');
+      assert.ok(requestBytes < 4_000_000, `ukuran request aman: ${requestBytes}`);
+      assert.match(requestPayload.dataUrl, /^data:image\/jpeg;base64,/);
+      const info = await sharp(Buffer.from(requestPayload.dataUrl.split(',')[1], 'base64')).metadata();
+      assert.equal(info.width, 1600);
+      assert.equal(info.height, 800);
+      assert.ok((await page.locator('#toast').textContent()).includes('Simpan perubahan'));
+      fail = true;
+      chooserPromise = page.waitForEvent('filechooser');
+      await page.locator('[data-ad-upload="billboard"]').click();
+      await (await chooserPromise).setFiles({name:'banner.png',mimeType:'image/png',buffer:await sharp({create:{width:10,height:10,channels:3,background:'#ff0000'}}).png().toBuffer()});
+      await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('terlalu besar'));
+      assert.equal(await page.locator('[data-ad-image="billboard"]').inputValue(), '/img/banner-uji.jpg', 'galat tidak menimpa gambar');
+      assert.ok(await page.locator('[data-ad-upload="billboard"]').isEnabled());
+      console.log('✅ Dashboard Chromium: banner >4,5 MB dikompres proporsional; galat 413 teks terbaca dan data aman');
     } finally { await browser.close(); }
   }
 } finally { await new Promise(resolve => server.close(resolve)); }

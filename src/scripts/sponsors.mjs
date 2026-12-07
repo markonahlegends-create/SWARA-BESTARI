@@ -1,12 +1,9 @@
-/** Deretan panjang bergerak otomatis sesuai pilihan pengelola situs.
- * Pengunjung dapat menghentikannya dengan tombol jeda. */
+/** Deretan panjang bergerak otomatis; fokus keyboard menampilkan logo diam. */
 export function initSponsors(viewport) {
   const list = viewport.querySelector('[data-sponsor-list]');
   const windowEl = viewport.querySelector('[data-sponsor-window]');
-  const button = viewport.querySelector('[data-sponsor-toggle]');
-  if (!list || !windowEl || !button) return () => {};
+  if (!list || !windowEl) return () => {};
   const win = viewport.ownerDocument.defaultView;
-  let paused = false;
 
   const update = () => {
     const width = windowEl.clientWidth;
@@ -19,22 +16,12 @@ export function initSponsors(viewport) {
     const eligible = items.length > 1 && (items.length >= 4 || total > width + 1);
     const aktif = eligible;
     viewport.classList.toggle('is-scrolling', aktif);
-    viewport.classList.toggle('is-paused', aktif && paused);
     viewport.style.setProperty('--sponsor-duration', `${Math.max(18, Math.max(total, width) / 35)}s`);
-    button.hidden = !eligible;
-    const berhenti = !aktif || paused;
-    button.setAttribute('aria-pressed', String(berhenti));
-    button.textContent = berhenti ? 'Mulai animasi' : 'Jeda animasi';
-  };
-  const toggle = () => {
-    paused = !paused;
-    update();
   };
   const focusIn = () => viewport.classList.add('is-focused');
   const focusOut = (event) => {
     if (!windowEl.contains(event.relatedTarget)) viewport.classList.remove('is-focused');
   };
-  button.addEventListener('click', toggle);
   windowEl.addEventListener('focusin', focusIn);
   windowEl.addEventListener('focusout', focusOut);
   const observer = win.ResizeObserver ? new win.ResizeObserver(update) : null;
@@ -43,7 +30,6 @@ export function initSponsors(viewport) {
   update();
   return () => {
     observer?.disconnect();
-    button.removeEventListener('click', toggle);
     windowEl.removeEventListener('focusin', focusIn);
     windowEl.removeEventListener('focusout', focusOut);
     win.removeEventListener('resize', update);
