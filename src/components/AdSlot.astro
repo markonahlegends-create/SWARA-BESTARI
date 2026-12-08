@@ -138,13 +138,8 @@ const lbId = `adlb-${format}-${Math.random().toString(36).slice(2, 7)}`;
 >
   <div class="ad__label">
     <span class="ad__tag">{label}</span>
-    {/* Ukuran yang ditampilkan adalah ukuran slot yang SEDANG DIPAKAI,
-        bukan ukuran nominal format. Kreatif 1600 × 400 yang mengisi slot
-        970 × 250 tidak boleh dilabeli "970 × 250" — pembaca dan calon
-        pemasang akan mengira gambarnya salah ukuran. */}
-    <span class="ad__size">
-      {asliW && asliH ? `${asliW} × ${asliH}` : sizes[format]}
-    </span>
+    {/* Ukuran slot nominal, bukan dimensi file atau ukuran gambar di layar. */}
+    <span class="ad__size">Slot {slot.size || sizes[format]}{ /\d+\s*[×x]\s*\d+/.test(String(slot.size || sizes[format])) ? ' px' : '' }</span>
   </div>
 
   {image ? (

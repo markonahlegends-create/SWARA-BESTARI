@@ -26,16 +26,8 @@ for (const [key, s] of Object.entries(slot)) {
     s.image);
 }
 
-/* ── 2. Gambar yang terunggah harus benar-benar dirender ──
-   Ini inti keluhan: berkas ada di repo, tetapi `active:false` membuat
-   AdSlot menampilkan "Tersedia" dan iklan tak pernah muncul. */
-const terunggah = Object.entries(slot).filter(([, s]) => String(s.image || '').trim());
-cek('Ada slot dengan gambar terunggah', terunggah.length > 0, `${terunggah.length} slot`);
-
-for (const [key, s] of terunggah) {
-  cek(`[${key}] gambar terunggah → slot dinyalakan (tayang)`,
-    Boolean(s.active), s.active ? 'tayang' : 'MATI — iklan tidak akan muncul');
-}
+/* Slot dengan gambar boleh sengaja dinonaktifkan; unggahan saja tidak
+   berarti persetujuan untuk tayang. Kelengkapan slot aktif diuji di atas. */
 
 /* ── 3. Ukuran slot vs ukuran gambar ── */
 for (const [key, s] of Object.entries(slot)) {

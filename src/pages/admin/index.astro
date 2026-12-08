@@ -212,7 +212,7 @@ const SITE = 'Swara Bestari';
           </p>
 
           <div class="panel">
-            <div class="panel__h"><div><h2 class="panel__t">Logo sponsor</h2><p class="stp__sub">Tampil di halaman publik. Unggah logo asli agar transparansi dan formatnya tetap utuh, lalu simpan perubahan.</p></div><button type="button" class="btn btn--ghost btn--sm" id="sponsor-add">+ Tambah sponsor</button></div>
+            <div class="panel__h"><div><h2 class="panel__t">Logo sponsor</h2><p class="stp__sub">Tampil di halaman publik. Unggah logo asli agar transparansi dan formatnya tetap utuh. Isi tautan sponsor dengan alamat http:// atau https:// agar logo dapat diklik, lalu simpan perubahan.</p></div><button type="button" class="btn btn--ghost btn--sm" id="sponsor-add">+ Tambah sponsor</button></div>
             <div class="sponsor-admin" id="sponsor-rows"></div>
             <input type="file" id="sponsor-upload" accept="image/*" hidden />
           </div>
@@ -225,8 +225,11 @@ const SITE = 'Swara Bestari';
             <p class="note note--panel">
               Selama sebuah slot <strong>kosong</strong>, pengunjung melihat kotak
               “Tersedia — pasang iklan Anda di sini”. Begitu Anda mengisi gambar dan
-              tautannya lalu mengaktifkannya, slot itu berganti menjadi iklan
-              pemasang di seluruh halaman yang memakainya.
+              tautannya, centang <strong>Aktifkan iklan</strong> pada slot tersebut,
+              lalu tekan <strong>Simpan perubahan</strong>. Tunggu situs selesai
+              dibangun ulang agar iklan tampil pada halaman yang memakainya.
+              Slot <strong>Compact dalam daftar</strong> muncul di beranda pada
+              “Dalam Rubrik” dan “Kronik”, serta di halaman iklan.
             </p>
             <div class="adfill" id="adfill-rows"></div>
           </div>
@@ -1795,6 +1798,8 @@ const SITE = 'Swara Bestari';
         user-select: none;
       }
       .adcard__switch input { width: 16px; height: 16px; accent-color: var(--gold); cursor: pointer; }
+      .adcard__state { display:flex; flex-direction:column; align-items:flex-end; gap:.35rem; text-align:right; }
+      .adcard__status { color:var(--ink-soft); font-size:.72rem; line-height:1.3; }
       .adcard__grid {
         display: grid;
         grid-template-columns: 190px 1fr;
@@ -3361,19 +3366,25 @@ const SITE = 'Swara Bestari';
                yang belum diisi dari slot yang siap tayang. Sakelar kini
                mengikuti `s.active` apa adanya. */
             const aktif = Boolean(s.active);
-            const siapTayang =
-              aktif && Boolean(String(s.image || '').trim()) && Boolean(String(s.href || '').trim());
+            const adaGambar = Boolean(String(s.image || '').trim());
+            const adaTautan = Boolean(String(s.href || '').trim());
+            const status = aktif
+              ? (adaGambar && adaTautan ? 'Aktif' : 'Aktif — belum lengkap')
+              : (adaGambar && adaTautan ? 'Siap — belum aktif' : adaGambar || adaTautan ? 'Belum lengkap' : 'Kosong');
             return `
           <div class="adcard" data-slot-card="${key}">
             <div class="adcard__head">
               <div>
                 <span class="adcard__name">${esc(s.label || key)}</span>
-                <span class="adcard__size">${esc(s.size || '')} px</span>
+                <span class="adcard__size">Ukuran slot disarankan: ${esc(s.size || '')}${/\d+\s*[×x]\s*\d+/.test(String(s.size || '')) ? ' px' : ''}</span>
               </div>
-              <label class="adcard__switch">
-                <input type="checkbox" data-ad-active="${key}" ${aktif ? 'checked' : ''} />
-                <span>${!aktif ? 'Kosong' : siapTayang ? 'Tayang' : 'Belum lengkap'}</span>
-              </label>
+              <div class="adcard__state">
+                <label class="adcard__switch">
+                  <input type="checkbox" data-ad-active="${key}" ${aktif ? 'checked' : ''} />
+                  <span>Aktifkan iklan</span>
+                </label>
+                <span class="adcard__status" data-ad-status aria-live="polite">${status}</span>
+              </div>
             </div>
 
             <div class="adcard__grid">
@@ -3390,7 +3401,8 @@ const SITE = 'Swara Bestari';
                     <input class="inp" data-ad-image="${key}" value="${esc(s.image || '')}" placeholder="/img/iklan-nama.jpg" />
                     <button type="button" class="btn btn--ghost btn--sm" data-ad-upload="${key}">Unggah…</button>
                   </div>
-                  <p class="fld__hint">Ukuran disarankan ${esc(s.size || '')} px. Berkas maksimal 25 MB; gambar dikompres menjadi JPG tanpa dipotong. Logo & teks harus terbaca di layar ponsel.</p>
+                  <p class="fld__hint" data-ad-dimensions>Ukuran file gambar: ${s.image ? 'memuat…' : 'belum ada gambar'}</p>
+                  <p class="fld__hint">Ukuran slot adalah ukuran tampilan yang disarankan, bukan ukuran berkas. Berkas maksimal 25 MB; gambar dikompres menjadi JPG tanpa dipotong. Logo & teks harus terbaca di layar ponsel.</p>
                 </label>
 
                 <label class="fld">
@@ -3447,6 +3459,45 @@ const SITE = 'Swara Bestari';
           .join('');
       }
 
+      // Status diperbarui sejak awal, bukan baru setelah tombol Simpan diklik.
+      // Mengisi tautan tidak otomatis menyalakan slot yang sengaja dimatikan.
+      function perbaruiStatusIklan(kartu) {
+        if (!kartu) return;
+        const kotak = kartu.querySelector('[data-ad-active]');
+        const label = kartu.querySelector('[data-ad-status]');
+        if (!kotak || !label) return;
+        const gambar = Boolean(String(kartu.querySelector('[data-ad-image]')?.value || '').trim());
+        const tautan = Boolean(String(kartu.querySelector('[data-ad-href]')?.value || '').trim());
+        label.textContent = kotak.checked
+          ? (gambar && tautan ? 'Aktif — simpan perubahan' : 'Aktif — belum lengkap')
+          : (gambar && tautan ? 'Siap — belum aktif' : gambar || tautan ? 'Belum lengkap' : 'Kosong');
+      }
+      function perbaruiDimensiIklan(kartu) {
+        const label = kartu?.querySelector('[data-ad-dimensions]');
+        const img = kartu?.querySelector('.adcard__preview img');
+        const nilai = String(kartu?.querySelector('[data-ad-image]')?.value || '').trim();
+        if (!label) return;
+        if (!nilai) label.textContent = 'Ukuran file gambar: belum ada gambar';
+        else if (!img || img.getAttribute('src') !== nilai) label.textContent = 'Ukuran file gambar: tersedia setelah gambar dimuat';
+        else if (img.naturalWidth && img.naturalHeight) label.textContent = `Ukuran file gambar: ${img.naturalWidth} × ${img.naturalHeight} px`;
+        else label.textContent = 'Ukuran file gambar: tidak tersedia';
+      }
+      document.addEventListener('load', (e) => {
+        if (e.target.matches?.('[data-slot-card] .adcard__preview img')) perbaruiDimensiIklan(e.target.closest('[data-slot-card]'));
+      }, true);
+      document.addEventListener('error', (e) => {
+        if (e.target.matches?.('[data-slot-card] .adcard__preview img')) perbaruiDimensiIklan(e.target.closest('[data-slot-card]'));
+      }, true);
+
+      const statusIklanBerubah = (e) => {
+        if (!e.target.matches?.('[data-ad-active], [data-ad-image], [data-ad-href]')) return;
+        const kartu = e.target.closest('[data-slot-card]');
+        perbaruiStatusIklan(kartu);
+        if (e.target.matches('[data-ad-image]')) perbaruiDimensiIklan(kartu);
+      };
+      document.addEventListener('input', statusIklanBerubah);
+      document.addEventListener('change', statusIklanBerubah);
+
       $('#save-ads-btn').addEventListener('click', async () => {
         const ads = salin(state.ads);
         ads.sponsors = collectSponsors();
@@ -3479,32 +3530,13 @@ const SITE = 'Swara Bestari';
           slot.active = Boolean(aktifBox?.checked);
         });
 
-        /* Label status mengikuti sakelar saat diklik. Tanpa ini, teksnya
-           tetap "Kosong" walau sakelar sudah dinyalakan — admin mengira
-           iklannya tidak tersimpan padahal hanya labelnya yang basi. */
-        $('[data-ad-active]') &&
-          document.addEventListener('change', (e) => {
-            const kotak = e.target.closest?.('[data-ad-active]');
-            if (!kotak) return;
-            const kartu = kotak.closest('[data-slot-card]');
-            const label = kotak.closest('.adcard__switch')?.querySelector('span');
-            if (!label) return;
-            const gambar = String(kartu?.querySelector('[data-ad-image]')?.value || '').trim();
-            const tautan = String(kartu?.querySelector('[data-ad-href]')?.value || '').trim();
-            label.textContent = !kotak.checked
-              ? 'Kosong'
-              : gambar && tautan
-                ? 'Tayang'
-                : 'Belum lengkap';
-          });
-
         // Tolak slot yang sudah diaktifkan tetapi belum lengkap — lebih baik
         // memberi tahu sekarang daripada menayangkan kotak "Tersedia" tanpa sebab.
         const tidakLengkap = Object.entries(ads.adSlots).filter(
           ([, s]) => s.active && (!String(s.image || '').trim() || !String(s.href || '').trim())
         );
-        /* Peringatan (bukan penghalang): gambar yang tidak sepadan dengan
-           ukuran slot akan tampak melar atau berbingkai hitam. */
+        /* Peringatan (bukan penghalang): gambar yang rasionya berbeda
+           tetap proporsional, tetapi tampil lebih kecil di dalam slot. */
         const tidakSebanding = Object.entries(ads.adSlots).filter(([, s]) => {
           if (!s.active) return false;
           const cocok = /([\d]+)\s*[×x]\s*([\d]+)/.exec(String(s.size || ''));
@@ -3520,7 +3552,7 @@ const SITE = 'Swara Bestari';
         if (tidakSebanding.length) {
           toast(
             `Gambar untuk slot ${tidakSebanding.map(([k]) => k).join(', ')} tidak sepadan ` +
-              `dengan ukurannya dan bisa tampak gepeng.`
+              `dengan ukuran slot; gambar tetap utuh tetapi bisa tampil lebih kecil.`
           );
         }
         if (tidakLengkap.length) {
@@ -3569,7 +3601,8 @@ const SITE = 'Swara Bestari';
 
           kartu.querySelector(`[data-ad-image="${key}"]`).value = data.path;
           const prev = kartu.querySelector('.adcard__preview');
-          if (prev) prev.innerHTML = `<img src="${data.path}" alt="" />`;
+          if (prev) prev.innerHTML = `<img src="${esc(data.path)}" alt="" />`;
+          perbaruiDimensiIklan(kartu);
 
           /* Nyalakan slotnya. Tanpa ini, gambar sudah terunggah tetapi
              AdSlot tetap menampilkan "Tersedia" karena sakelar aktif masih
@@ -3581,18 +3614,19 @@ const SITE = 'Swara Bestari';
           const adaTautan = Boolean(String(tautanBox?.value || '').trim());
           if (aktifBox && !aktifBox.checked && adaTautan) {
             aktifBox.checked = true;
-            const label = aktifBox.closest('.adcard__switch')?.querySelector('span');
-            if (label) label.textContent = 'Tayang';
+            perbaruiStatusIklan(kartu);
             toast(
               `Gambar iklan terunggah (${Math.round(data.bytes / 1024)} KB) dan slot sudah dinyalakan. ` +
                 `Klik “Simpan perubahan” agar tayang di situs.`
             );
           } else if (aktifBox && !adaTautan) {
+            perbaruiStatusIklan(kartu);
             toast(
               `Gambar terunggah (${Math.round(data.bytes / 1024)} KB). ` +
-                `Isi dulu “Tautan tujuan”, lalu klik “Simpan perubahan”.`
+                `Isi “Tautan tujuan”, centang “Aktifkan iklan”, lalu klik “Simpan perubahan”.`
             );
           } else {
+            perbaruiStatusIklan(kartu);
             toast(
               `Gambar iklan terunggah (${Math.round(data.bytes / 1024)} KB). Klik “Simpan perubahan”.`
             );

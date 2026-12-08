@@ -230,27 +230,18 @@ cek(
 );
 cek(
   'status "Belum lengkap" dibedakan dari "Kosong"',
-  /siapTayang \? 'Tayang' : 'Belum lengkap'/.test(admin)
+  admin.includes('Siap — belum aktif') && admin.includes('Belum lengkap') && admin.includes('Kosong')
 );
 cek(
   'label sakelar diperbarui saat diklik',
-  /data-ad-active[\s\S]{0,900}label\.textContent = !kotak\.checked/.test(admin)
+  /document\.addEventListener\('change', statusIklanBerubah\)/.test(admin)
 );
 
-/* Setiap slot yang gambarnya terisi harus benar-benar tayang — kalau
-   admin mengunggah gambar, slotnya tidak boleh tertinggal mati. */
+/* Slot dapat sengaja dimatikan; hanya slot aktif wajib lengkap. */
 {
   const ads = JSON.parse(fs.readFileSync(path.join(AKAR, 'src/data/content/ads.json'), 'utf8'));
-  const bermasalah = Object.entries(ads.adSlots).filter(
-    ([, v]) => String(v.image || '').trim() && !v.active
-  );
-  cek(
-    'tidak ada slot bergambar yang tertinggal mati',
-    bermasalah.length === 0,
-    bermasalah.map(([k]) => k).join(', ') || 'bersih'
-  );
   const aktif = Object.entries(ads.adSlots).filter(([, v]) => v.active);
-  cek('jumlah slot tayang sesuai harapan (3)', aktif.length === 3, String(aktif.map(([k]) => k)));
+  cek('ada slot aktif', aktif.length > 0, String(aktif.map(([k]) => k)));
   for (const [k, v] of aktif) {
     cek(`slot ${k} lengkap (gambar + tautan)`, Boolean(v.image && v.href) && fs.existsSync(path.join(AKAR, 'public', String(v.image).replace(/^\//, ''))));
   }
