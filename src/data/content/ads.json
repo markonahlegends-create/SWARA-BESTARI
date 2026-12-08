@@ -105,7 +105,7 @@
       "rate": "Rp1.000.000 / bulan",
       "note": "Kartu di dalam grid kanal, menyatu dengan tata letak editorial.",
       "slot": "sb-compact-grid",
-      "active": false,
+      "active": true,
       "image": "/img/iklan-compact-komikindie320x220-zl2yp.jpg",
       "href": "https://lynk.id/studioseni",
       "brand": "STUDIO SENI",
