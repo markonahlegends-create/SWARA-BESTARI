@@ -400,6 +400,8 @@ const lbId = `adlb-${format}-${Math.random().toString(36).slice(2, 7)}`;
     transition: transform 1.2s var(--ease-out);
   }
   .ad__creative:hover img { transform: scale(1.03); }
+  /* Iklan compact tetap terlihat utuh saat penunjuk berada di atasnya. */
+  .ad--compact .ad__creative:hover img { transform: none; }
 
   /* ══ Kreatif LEBAR di ponsel ══
      Banner 970 × 250 dan strip 970 × 90 dibuat untuk layar desktop.

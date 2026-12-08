@@ -47,6 +47,33 @@ const measure = page => page.evaluate(() => {
   };
 });
 try {
+  for (const width of [375, 768, 1440]) {
+    const browser = await chromium.launch(options);
+    try {
+      const page = await browser.newPage({viewport:{width,height:900}});
+      await page.route('**/*', route => route.request().url().startsWith(url) ? route.continue() : route.abort());
+      await page.goto(url, {waitUntil:'load'});
+      const layout = await page.locator('.kb__features').evaluate(el => {
+        const quote = el.querySelector('.kb__quote').getBoundingClientRect();
+        const ad = el.querySelector('.kb__ad').getBoundingClientRect();
+        const image = el.querySelector('.ad__creative img');
+        const img = image?.getBoundingClientRect();
+        return { group:el.getBoundingClientRect().width, quote:{x:quote.x,y:quote.y,w:quote.width}, ad:{x:ad.x,y:ad.y,w:ad.width},
+          img: img && {w:img.width,h:img.height,nw:image.naturalWidth,nh:image.naturalHeight},
+          docWidth:document.documentElement.scrollWidth, viewport:innerWidth };
+      });
+      assert.ok(layout.group <= 760 && layout.ad.w <= 360, `${width}: area iklan tidak selebar halaman`);
+      assert.ok(layout.docWidth <= layout.viewport + 1, `${width}: tidak ada overflow halaman`);
+      if (width > 560) assert.ok(Math.abs(layout.quote.y - layout.ad.y) < 2 && layout.ad.x > layout.quote.x, `${width}: iklan berdampingan dengan kutipan`);
+      else assert.ok(layout.ad.y > layout.quote.y, `${width}: iklan tersusun rapi di ponsel`);
+      if (layout.img) {
+        assert.ok(layout.img.nw && Math.abs(layout.img.w/layout.img.h - layout.img.nw/layout.img.nh) < .01, `${width}: gambar utuh dan proporsional`);
+        await page.locator('.kb__ad .ad__creative').hover();
+        assert.equal(await page.locator('.kb__ad .ad__creative img').evaluate(img => getComputedStyle(img).transform), 'none', 'gambar compact tidak dipotong saat hover');
+      } else assert.equal(await page.locator('.kb__ad .ad__empty').count(), 1, 'slot kosong tampil tanpa gambar');
+      console.log(`✅ Kronik ${width}px: iklan dan kutipan proporsional, gambar utuh.`);
+    } finally { await browser.close(); }
+  }
   for (const width of [375, 1024, 1440, 1920]) {
     const browser = await chromium.launch(options);
     try {
@@ -211,6 +238,42 @@ try {
         }
         console.log('✅ Ketukan ponsel pada logo asli dan salinan menuju URL yang sesuai.');
       }
+    } finally { await browser.close(); }
+  }
+  {
+    const browser = await chromium.launch(options);
+    try {
+      const context = await browser.newContext({viewport:{width:1440,height:900}});
+      await context.route('**/*', route => route.request().url().startsWith(url)
+        ? route.continue() : route.fulfill({status:200,contentType:'text/html',body:'Sponsor tujuan uji'}));
+      const page = await context.newPage();
+      await page.goto(url, {waitUntil:'load'});
+      if (await page.locator('[data-sponsor-list] a').count()) {
+        await page.locator('[data-sponsor-window]').scrollIntoViewIfNeeded();
+        const clip = await page.locator('[data-sponsor-window]').boundingBox();
+        await page.mouse.move(clip.x + clip.width / 2, clip.y + clip.height / 2);
+        for (const [copy,time] of [[false,0],[true,.95]]) {
+          const index = await page.evaluate(({copy,time}) => {
+            const track = document.querySelector('.sponsors__track');
+            const anim = track.getAnimations()[0];
+            anim.currentTime = anim.effect.getTiming().duration * time;
+            const clip = document.querySelector('[data-sponsor-window]').getBoundingClientRect();
+            return [...document.querySelectorAll(copy ? '.sponsors__list--copy a' : '[data-sponsor-list] a')].findIndex(a => {
+              const r = a.getBoundingClientRect(); return r.left >= clip.left && r.right <= clip.right;
+            });
+          }, {copy,time});
+          assert.ok(index >= 0);
+          const link=page.locator(copy ? '.sponsors__list--copy a' : '[data-sponsor-list] a').nth(index);
+          const href=await link.getAttribute('href');
+          const popupPromise=page.waitForEvent('popup');
+          await link.click();
+          const popup=await popupPromise;
+          await popup.waitForURL(href);
+          assert.equal(popup.url(),href, 'navigasi membuka URL logo yang benar');
+          await popup.close();
+        }
+        console.log('✅ Klik logo asli dan salinan membuka URL yang ditetapkan (server uji).');
+      } else console.log('ℹ️ Uji navigasi sponsor dilewati: fixture URL belum tersedia.');
     } finally { await browser.close(); }
   }
   for (const width of [375, 1176, 1440]) {

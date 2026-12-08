@@ -39,6 +39,7 @@ const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1]
           <span class="kb__author">{a.author}</span>
         </a>
       ))}
+      <div class="kb__features">
       <div class="kb__quote">
         <span class="kb__qmark" aria-hidden="true">“</span>
         <p>Sejarah tidak hilang sekaligus. Ia menipis, lapis demi lapis, sampai
@@ -47,6 +48,7 @@ const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1]
       </div>
       <div class="kb__ad">
         <AdSlot format="compact" />
+      </div>
       </div>
     </div>
   </div>
@@ -198,7 +200,20 @@ const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1]
     text-transform: uppercase;
     color: var(--gold-700);
   }
-  .kb__ad { grid-column: 1 / -1; margin-top: 0.75rem; }
+  /* Kutipan dan iklan compact berbagi satu area yang terukur, bukan satu
+     baris selebar halaman untuk sebuah gambar kecil. */
+  .kb__features {
+    grid-column: 1 / -1;
+    width: min(100%, 760px);
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+    align-items: start;
+    gap: clamp(1.25rem, 3vw, 2.5rem);
+    padding-top: 0.5rem;
+  }
+  .kb__ad { min-width: 0; }
+  .kb__features .kb__quote { min-height: 200px; }
 
   @media (max-width: 900px) {
     .kb__grid { grid-template-columns: 1fr 1fr; }
@@ -208,5 +223,7 @@ const imgH = (src: string) => IMG_SIZES[String(src).split('/').pop() || '']?.[1]
   @media (max-width: 560px) {
     .kb__grid { grid-template-columns: 1fr; }
     .kb__head { flex-direction: column; align-items: flex-start; gap: 0.9rem; }
+    .kb__features { grid-template-columns: minmax(0, 1fr); width: min(100%, 360px); gap: 1.25rem; }
+    .kb__features .kb__quote { min-height: 0; }
   }
 </style>

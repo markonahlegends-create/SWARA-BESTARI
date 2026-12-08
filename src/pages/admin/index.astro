@@ -3296,9 +3296,16 @@ const SITE = 'Swara Bestari';
             <label class="fld"><span class="fld__label">Nama sponsor</span><input class="inp" data-sponsor-field="name" value="${esc(item.name || '')}" /></label>
             <label class="fld"><span class="fld__label">Alamat gambar logo</span><span class="imgrow"><input class="inp" data-sponsor-field="image" value="${esc(item.image || '')}" placeholder="/img/logo.jpg atau https://…" /><button type="button" class="btn btn--ghost btn--sm" data-sponsor-upload="${i}">Unggah…</button></span></label>
             <p class="fld__hint">PNG, JPG, WebP, GIF, atau AVIF. Untuk logo lama yang latarnya berubah hitam, unggah ulang file aslinya.</p>
-            <label class="fld"><span class="fld__label">Tautan sponsor (opsional)</span><input class="inp" data-sponsor-field="href" value="${esc(item.href || '')}" placeholder="https://…" /></label>
+            <label class="fld"><span class="fld__label">URL tujuan logo sponsor</span><input class="inp" data-sponsor-field="href" value="${esc(item.href || '')}" placeholder="https://contoh.com" /><span class="fld__hint" data-sponsor-link-status aria-live="polite">${item.href ? 'URL tersimpan — logo dapat diklik setelah situs selesai dibangun.' : 'Belum ada URL: logo tampil, tetapi tidak bisa diklik.'}</span></label>
           </div>`).join('') : '<p class="note">Belum ada sponsor. Tambahkan logo untuk menampilkannya di situs.</p>';
       }
+      $('#sponsor-rows').addEventListener('input', (e) => {
+        if (!e.target.matches?.('[data-sponsor-field="href"]')) return;
+        const hint = e.target.closest('[data-sponsor-row]')?.querySelector('[data-sponsor-link-status]');
+        if (hint) hint.textContent = e.target.value.trim()
+          ? 'URL diisi — simpan perubahan agar diterapkan.'
+          : 'Belum ada URL: logo tampil, tetapi tidak bisa diklik.';
+      });
       function collectSponsors() {
         return $$('[data-sponsor-row]').map(row => Object.fromEntries(
           ['name', 'image', 'href'].map(key => [key, row.querySelector(`[data-sponsor-field="${key}"]`).value.trim()])
