@@ -119,6 +119,100 @@ try {
       console.log('✅ Perubahan lebar layar: deretan pendek tidak berkedip atau terjebak');
     } finally { await browser.close(); }
   }
+  {
+    const browser = await chromium.launch(options);
+    try {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      await page.route('**/*', route => route.request().url().startsWith(url) ? route.continue() : route.abort());
+      await page.goto(url, {waitUntil:'load'});
+      const links = await page.locator('[data-sponsor-list] a').count();
+      if (!links) {
+        console.log('ℹ️ Klik sponsor dilewati: data tidak berisi URL; gunakan fixture untuk uji klik.');
+      } else {
+        await page.locator('[data-sponsor-window]').scrollIntoViewIfNeeded();
+        await page.evaluate(() => {
+          window.clickedSponsor = [];
+          document.addEventListener('click', e => {
+            const a = e.target.closest('.sponsors__card[href]');
+            if (a) { e.preventDefault(); window.clickedSponsor.push(a.getAttribute('href')); }
+          }, true);
+        });
+        const clip = page.locator('[data-sponsor-window]');
+        const rect = await clip.boundingBox();
+        await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        assert.equal(await page.locator('.sponsors__track').evaluate(el => getComputedStyle(el).animationPlayState), 'paused', 'hover menjeda pergerakan');
+        const x = (await measure(page)).x;
+        await page.waitForTimeout(350);
+        assert.ok(Math.abs((await measure(page)).x - x) < 1, 'logo tidak bergeser selama hover');
+        for (const [copy, time] of [[false, 0], [true, .95]]) {
+          const index = await page.evaluate(({copy,time}) => {
+            const track = document.querySelector('.sponsors__track');
+            const animation = track.getAnimations()[0];
+            animation.currentTime = animation.effect.getTiming().duration * time;
+            const rect = document.querySelector('[data-sponsor-window]').getBoundingClientRect();
+            const selector = copy ? '.sponsors__list--copy a' : '[data-sponsor-list] a';
+            return [...document.querySelectorAll(selector)].findIndex(el => {
+              const r = el.getBoundingClientRect(); return r.left >= rect.left && r.right <= rect.right;
+            });
+          }, {copy,time});
+          assert.ok(index >= 0, `tautan ${copy ? 'salinan' : 'asli'} tampak`);
+          const target = page.locator(copy ? '.sponsors__list--copy a' : '[data-sponsor-list] a').nth(index);
+          const href = await target.getAttribute('href');
+          await target.click();
+          assert.equal(await page.evaluate(() => window.clickedSponsor.at(-1)), href, 'klik mengarah ke URL sesuai logo');
+          assert.equal(await page.locator('[data-sponsor-viewport]').evaluate(el => el.classList.contains('is-focused')), false, 'klik mouse tidak menggeser logo sebelum navigasi');
+        }
+        await page.mouse.move(0,0);
+        const before = (await measure(page)).x;
+        await page.waitForTimeout(400);
+        assert.ok(before - (await measure(page)).x > 5, 'gerak kembali setelah mouse keluar');
+        await page.evaluate(() => document.activeElement?.blur());
+        await page.keyboard.press('Tab');
+        if (!(await page.locator('[data-sponsor-viewport]').evaluate(el => el.classList.contains('is-focused')))) {
+          await page.locator('[data-sponsor-list] a').first().focus();
+        }
+        assert.equal((await measure(page)).animation, 'none', 'fokus keyboard tetap berhenti');
+        console.log('✅ Hover menghentikan gerak; klik logo asli dan salinan sesuai URL; fokus keyboard aman.');
+      }
+    } finally { await browser.close(); }
+  }
+  {
+    const browser = await chromium.launch(options);
+    try {
+      const context = await browser.newContext({ viewport: { width: 375, height: 850 }, hasTouch: true, isMobile: true });
+      const page = await context.newPage();
+      await page.route('**/*', route => route.request().url().startsWith(url) ? route.continue() : route.abort());
+      await page.goto(url, {waitUntil:'load'});
+      if (await page.locator('[data-sponsor-list] a').count()) {
+        await page.locator('[data-sponsor-window]').scrollIntoViewIfNeeded();
+        await page.evaluate(() => {
+          window.clickedSponsor = [];
+          document.addEventListener('click', e => {
+            const a = e.target.closest('.sponsors__card[href]');
+            if (a) { e.preventDefault(); window.clickedSponsor.push(a.getAttribute('href')); }
+          }, true);
+        });
+        for (const [copy,time] of [[false,0], [true,.98]]) {
+          const index = await page.evaluate(({copy,time}) => {
+            const track = document.querySelector('.sponsors__track');
+            const animation = track.getAnimations()[0];
+            animation.currentTime = animation.effect.getTiming().duration * time;
+            const rect = document.querySelector('[data-sponsor-window]').getBoundingClientRect();
+            return [...document.querySelectorAll(copy ? '.sponsors__list--copy a' : '[data-sponsor-list] a')].findIndex(el => {
+              const r=el.getBoundingClientRect(); return r.left >= rect.left && r.right <= rect.right;
+            });
+          }, {copy,time});
+          assert.ok(index >= 0, 'tautan sponsor tampak di ponsel');
+          const target = page.locator(copy ? '.sponsors__list--copy a' : '[data-sponsor-list] a').nth(index);
+          const href = await target.getAttribute('href');
+          const box = await target.boundingBox();
+          await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+          assert.equal(await page.evaluate(() => window.clickedSponsor.at(-1)), href, 'ketukan membuka URL sesuai logo');
+        }
+        console.log('✅ Ketukan ponsel pada logo asli dan salinan menuju URL yang sesuai.');
+      }
+    } finally { await browser.close(); }
+  }
   for (const width of [375, 1176, 1440]) {
     const browser = await chromium.launch(options);
     try {

@@ -18,10 +18,21 @@ export function initSponsors(viewport) {
     viewport.classList.toggle('is-scrolling', aktif);
     viewport.style.setProperty('--sponsor-duration', `${Math.max(18, Math.max(total, width) / 35)}s`);
   };
-  const focusIn = () => viewport.classList.add('is-focused');
+  // Fokus akibat klik tidak boleh memindahkan logo tepat sebelum klik terjadi.
+  let pointerFocus = false;
+  let pointerTimer;
+  const pointerDown = (event) => {
+    pointerFocus = true;
+    win.clearTimeout(pointerTimer);
+    pointerTimer = win.setTimeout(() => { pointerFocus = false; }, 0);
+    // Salinan hanya untuk pointer, bukan untuk urutan fokus atau pembaca layar.
+    if (event.pointerType === 'mouse' && event.target.closest('.sponsors__list--copy a')) event.preventDefault();
+  };
+  const focusIn = () => { if (!pointerFocus) viewport.classList.add('is-focused'); };
   const focusOut = (event) => {
     if (!windowEl.contains(event.relatedTarget)) viewport.classList.remove('is-focused');
   };
+  windowEl.addEventListener('pointerdown', pointerDown);
   windowEl.addEventListener('focusin', focusIn);
   windowEl.addEventListener('focusout', focusOut);
   const observer = win.ResizeObserver ? new win.ResizeObserver(update) : null;
@@ -30,6 +41,8 @@ export function initSponsors(viewport) {
   update();
   return () => {
     observer?.disconnect();
+    win.clearTimeout(pointerTimer);
+    windowEl.removeEventListener('pointerdown', pointerDown);
     windowEl.removeEventListener('focusin', focusIn);
     windowEl.removeEventListener('focusout', focusOut);
     win.removeEventListener('resize', update);
