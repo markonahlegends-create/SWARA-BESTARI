@@ -252,9 +252,9 @@
       "active": true
     },
     {
-      "name": "Partai Gerindra Cilegon",
-      "image": "/img/iklan-poster-whatsapp-image-2026-12-12-at-130203-1bm9m.jpg",
-      "href": "",
+      "name": "Cilegon Enggih",
+      "image": "/img/iklan-poster-promo-cilegon-enggih-1uzr1.jpg",
+      "href": "https://cilegon-enggih.vercel.app/",
       "active": true
     }
   ]
