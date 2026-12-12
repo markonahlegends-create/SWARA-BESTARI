@@ -218,6 +218,14 @@ const SITE = 'Swara Bestari';
           </div>
 
           <div class="panel">
+            <div class="panel__h"><div><h2 class="panel__t">Carousel iklan poster</h2><p class="stp__sub">Beranda, setelah bagian Kronik · rekomendasi 928 × 1009 px (rasio sekitar 0,92:1). Gambar ditampilkan utuh.</p></div></div>
+            <p class="note note--panel">Tambah maksimal 50 poster, atur urutan, lalu centang <strong>Aktifkan</strong> pada poster yang boleh tayang. Tautan tujuan opsional. Gunakan tombol <strong>Simpan poster</strong> khusus panel ini sebelum meninggalkan halaman; gambar contoh tidak dipublikasikan otomatis.</p>
+            <div id="poster-rows" class="poster-admin"></div>
+            <div class="poster-actions"><button type="button" class="btn btn--ghost" id="poster-add">+ Tambah poster</button><button type="button" class="btn btn--gold" id="poster-save">Simpan poster</button></div>
+            <input type="file" id="poster-upload" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden />
+          </div>
+
+          <div class="panel">
             <div class="panel__h">
               <h2 class="panel__t">Isi iklan (tayang di situs)</h2>
               <span class="panel__meta">Gambar + tautan pemasang</span>
@@ -2038,6 +2046,12 @@ const SITE = 'Swara Bestari';
       #chart-tren .stg stop { stop-color:#ed8069; }
       .stats-live { color:#287a58; font-size:.72rem; margin:.35rem 0 0; font-weight:600; }
       .stats-live::before { content:'●'; margin-right:.4em; }
+      .poster-admin { display:grid; gap:1rem; padding:1rem; }
+      .poster-card { border:1px solid var(--line); border-radius:8px; padding:1rem; display:grid; gap:.75rem; }
+      .poster-card__head, .poster-actions, .poster-card__tools { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; }
+      .poster-card__head { justify-content:space-between; }
+      .poster-actions { padding:0 1rem 1rem; }
+      .poster-card__preview { max-width:140px; max-height:160px; object-fit:contain; }
       .sponsor-admin { display:grid; gap:1rem; }
       .sponsor-card { border:1px solid var(--line); border-radius:8px; padding:1rem; display:grid; gap:.75rem; }
       .sponsor-card__head { display:flex; justify-content:space-between; align-items:center; gap:1rem; }
@@ -2061,6 +2075,7 @@ const SITE = 'Swara Bestari';
          laporan yang bisa dibaca admin maupun calon pengiklan. */
       import * as G from '../../data/grafik.mjs';
       import { unggahBanner } from '../../scripts/unggah-banner.mjs';
+      import { validasiPoster, BATAS_POSTER } from '../../data/iklan-poster.mjs';
       const $ = (sel) => document.querySelector(sel);
       const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
@@ -2224,6 +2239,9 @@ const SITE = 'Swara Bestari';
       async function loadContent() {
         try {
           const data = await api('content');
+          // Pertahankan isian poster yang belum disimpan ketika panel lain
+          // memuat ulang konten setelah penyimpanan.
+          if (posterDirty && data.ads) data.ads.posterAds = collectPosters();
           state = { ...state, ...data };
           renderAll();
         } catch (e) {
@@ -3334,8 +3352,94 @@ const SITE = 'Swara Bestari';
           toast('Logo terunggah. Klik Simpan perubahan agar tayang.');
         } catch (error) { toast(error.message, true); }
       });
+      /* Poster disimpan terpisah agar tidak menimpa slot/sponsor yang lain. */
+      let posterUploading = false;
+      let posterDirty = false;
+      let posterUploadRow = null;
+      $('#poster-rows').addEventListener('input', e => { if (e.target.matches?.('input')) posterDirty = true; });
+      $('#poster-rows').addEventListener('change', e => { if (e.target.matches?.('input')) posterDirty = true; });
+      function collectPosters() {
+        return $$('#poster-rows [data-poster-row]').map(row => ({
+          name: row.querySelector('[data-poster-field="name"]').value.trim(),
+          image: row.querySelector('[data-poster-field="image"]').value.trim(),
+          href: row.querySelector('[data-poster-field="href"]').value.trim(),
+          active: row.querySelector('[data-poster-active]').checked,
+        }));
+      }
+      function renderPosters() {
+        const posters = Array.isArray(state.ads.posterAds) ? state.ads.posterAds : [];
+        $('#poster-rows').innerHTML = posters.length ? posters.map((p, i) => `
+          <div class="poster-card" data-poster-row="${i}">
+            <div class="poster-card__head"><strong>Poster ${i + 1}</strong><div class="poster-card__tools">
+              <button type="button" class="btn btn--ghost btn--sm" data-poster-move="up" ${i === 0 ? 'disabled' : ''} aria-label="Naikkan poster ${i + 1}">↑</button>
+              <button type="button" class="btn btn--ghost btn--sm" data-poster-move="down" ${i === posters.length - 1 ? 'disabled' : ''} aria-label="Turunkan poster ${i + 1}">↓</button>
+              <button type="button" class="btn btn--ghost btn--sm" data-poster-remove>Hapus</button>
+            </div></div>
+            ${p.image ? `<img class="poster-card__preview" src="${esc(p.image)}" alt="Pratinjau poster" />` : ''}
+            <label class="fld"><span class="fld__label">Nama iklan / pemasang</span><input class="inp" maxlength="160" data-poster-field="name" value="${esc(p.name || '')}" placeholder="Contoh: Nama pemasang" /></label>
+            <label class="fld"><span class="fld__label">Gambar poster</span><span class="imgrow"><input class="inp" maxlength="500" data-poster-field="image" value="${esc(p.image || '')}" placeholder="/img/poster.jpg" /><button type="button" class="btn btn--ghost btn--sm" data-poster-upload-btn>Unggah…</button></span><span class="fld__hint">Maksimal 25 MB. Gambar besar dikompres tanpa dipotong.</span></label>
+            <label class="fld"><span class="fld__label">Tautan tujuan (opsional)</span><input class="inp" maxlength="500" data-poster-field="href" value="${esc(p.href || '')}" placeholder="https://…" /></label>
+            <label class="adcard__switch"><input type="checkbox" data-poster-active ${p.active ? 'checked' : ''} /> Aktifkan poster ini</label>
+          </div>`).join('') : '<p class="note">Belum ada poster. Tambahkan poster untuk ditampilkan di beranda.</p>';
+      }
+      $('#poster-add').addEventListener('click', () => {
+        if (posterUploading) return toast('Tunggu unggahan selesai.', true);
+        const list = collectPosters();
+        if (list.length >= BATAS_POSTER) return toast(`Maksimal ${BATAS_POSTER} poster.`, true);
+        list.push({name:'', image:'', href:'', active:false}); posterDirty = true; state.ads.posterAds = list; renderPosters();
+      });
+      $('#poster-rows').addEventListener('click', e => {
+        const row = e.target.closest('[data-poster-row]');
+        if (!row) return;
+        if (posterUploading) return toast('Tunggu unggahan selesai.', true);
+        if (e.target.closest('[data-poster-upload-btn]')) { posterUploadRow = row; $('#poster-upload').click(); return; }
+        const remove = e.target.closest('[data-poster-remove]');
+        const move = e.target.closest('[data-poster-move]');
+        if (!remove && !move) return;
+        const list = collectPosters(), index = Number(row.dataset.posterRow);
+        if (remove) list.splice(index, 1);
+        else {
+          const destination = index + (move.dataset.posterMove === 'up' ? -1 : 1);
+          if (destination >= 0 && destination < list.length) [list[index], list[destination]] = [list[destination], list[index]];
+        }
+        posterDirty = true; state.ads.posterAds = list; renderPosters();
+      });
+      $('#poster-upload').addEventListener('change', async e => {
+        const file = e.target.files?.[0], row = posterUploadRow;
+        e.target.value = ''; posterUploadRow = null;
+        if (!file || !row || posterUploading) return;
+        posterUploading = true;
+        const btn = row.querySelector('[data-poster-upload-btn]');
+        btn.disabled = true; btn.textContent = 'Mengunggah…';
+        try {
+          const data = await unggahBanner(file, `iklan-poster-${file.name}`);
+          if (!row.isConnected) { toast('Gambar terunggah, tetapi panel telah dimuat ulang. Pilih lagi gambar sebelum menyimpan.', true); return; }
+          row.querySelector('[data-poster-field="image"]').value = data.path;
+          const list = collectPosters(); posterDirty = true; state.ads.posterAds = list; renderPosters();
+          toast('Gambar terunggah. Centang Aktifkan bila siap dan klik Simpan poster.');
+        } catch (ex) { toast(ex.message, true); }
+        finally { posterUploading = false; if (btn.isConnected) { btn.disabled = false; btn.textContent = 'Unggah…'; } }
+      });
+      $('#poster-save').addEventListener('click', async () => {
+        if (posterUploading) return toast('Tunggu unggahan selesai.', true);
+        let posters;
+        try { posters = validasiPoster(collectPosters()); }
+        catch (e) { toast(e.message, true); return; }
+        const btn = $('#poster-save'); btn.disabled = true;
+        const controls = [$('#poster-add'), ...$$('#poster-rows input, #poster-rows button')];
+        const wasDisabled = controls.map(el => el.disabled);
+        controls.forEach(el => { el.disabled = true; });
+        try {
+          await api('save-poster-ads', {posters});
+          state.ads.posterAds = posters; posterDirty = false; renderPosters();
+          toast('Poster tersimpan. Tunggu situs selesai dibangun ulang.');
+        } catch (e) { toast(e.message, true); }
+        finally { btn.disabled = false; controls.forEach((el, i) => { if (el.isConnected) el.disabled = wasDisabled[i]; }); }
+      });
+
       function renderAds() {
         renderSponsors();
+        renderPosters();
         const slots = state.ads.adSlots || {};
         $('#slot-rows').innerHTML = Object.entries(slots)
           .map(
