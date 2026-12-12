@@ -37,7 +37,7 @@ try {
   assert.equal(res.status,200);
   let saved=JSON.parse(fs.readFileSync(path.join(folder,'ads.json'),'utf8'));
   assert.deepEqual(saved.posterAds,input);
-  for (const key of Object.keys(ads)) assert.deepEqual(saved[key],ads[key],`tidak menimpa ${key}`);
+  for (const key of Object.keys(ads).filter(k => k !== 'posterAds')) assert.deepEqual(saved[key],ads[key],`tidak menimpa ${key}`);
   res=await request('save-poster-ads',{posters:[{...input[0],href:'javascript:alert(1)'}]},cookie);
   assert.equal(res.status,400);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(folder,'ads.json'),'utf8')),saved);
