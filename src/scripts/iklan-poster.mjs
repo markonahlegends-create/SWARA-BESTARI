@@ -4,16 +4,31 @@ export function initPosterCarousel(root) {
   const controls = root.querySelector('[data-poster-controls]');
   if (slides.length < 2 || !controls) return () => {};
   const doc = root.ownerDocument, win = doc.defaultView;
-  const prev = root.querySelector('[data-poster-prev]');
-  const next = root.querySelector('[data-poster-next]');
   const toggle = root.querySelector('[data-poster-pause]');
   const count = root.querySelector('[data-poster-count]');
   const media = win.matchMedia?.('(prefers-reduced-motion: reduce)');
-  let index = 0, paused = !!media?.matches, timer;
+  // Tetap berputar otomatis; pengunjung dapat menjeda dengan tombol.
+  let index = 0, paused = false, timer, fadeTimer;
   let hovered = false, focused = false;
-  function show(n) {
-    index = (n + slides.length) % slides.length;
-    slides.forEach((slide, i) => { slide.hidden = i !== index; });
+  const hide = (slide) => { slide.hidden = true; slide.setAttribute('aria-hidden', 'true'); slide.setAttribute('inert', ''); slide.classList.remove('is-entering'); };
+  const reveal = (slide) => { slide.hidden = false; slide.removeAttribute('aria-hidden'); slide.removeAttribute('inert'); };
+  function show(n, animate = true) {
+    const next = (n + slides.length) % slides.length;
+    if (next === index && animate) return;
+    win.clearTimeout(fadeTimer);
+    // Bersihkan sisa transisi jika carousel dimulai ulang sebelum selesai.
+    slides.forEach((slide, i) => { if (i !== index) hide(slide); });
+    const outgoing = slides[index];
+    index = next;
+    const incoming = slides[index];
+    reveal(incoming);
+    if (animate && !media?.matches && outgoing !== incoming) {
+      outgoing.setAttribute('aria-hidden', 'true'); outgoing.setAttribute('inert', '');
+      incoming.classList.add('is-entering');
+      fadeTimer = win.setTimeout(() => { hide(outgoing); incoming.classList.remove('is-entering'); }, 700);
+    } else {
+      slides.forEach((slide, i) => { if (i !== index) hide(slide); });
+    }
     count.textContent = `${index + 1} / ${slides.length}`;
   }
   function schedule() {
@@ -26,26 +41,30 @@ export function initPosterCarousel(root) {
     toggle.setAttribute('aria-pressed', String(paused));
     schedule();
   }
-  const onPrev = () => { show(index - 1); setPaused(true); };
-  const onNext = () => { show(index + 1); setPaused(true); };
   const onToggle = () => setPaused(!paused);
   const onEnter = () => { hovered = true; schedule(); };
   const onLeave = () => { hovered = false; schedule(); };
   const onFocus = () => { focused = true; schedule(); };
   const onBlur = e => { if (!root.contains(e.relatedTarget)) { focused = false; schedule(); } };
   const onVisibility = () => schedule();
-  const onMotion = e => { if (e.matches) setPaused(true); };
-  prev.addEventListener('click', onPrev); next.addEventListener('click', onNext); toggle.addEventListener('click', onToggle);
+  const onMotion = e => {
+    if (e.matches) {
+      win.clearTimeout(fadeTimer);
+      slides.forEach((slide, i) => { if (i !== index) hide(slide); else slide.classList.remove('is-entering'); });
+    }
+  };
+  toggle.addEventListener('click', onToggle);
   root.addEventListener('mouseenter', onEnter); root.addEventListener('mouseleave', onLeave);
   root.addEventListener('focusin', onFocus); root.addEventListener('focusout', onBlur);
   doc.addEventListener('visibilitychange', onVisibility); media?.addEventListener?.('change', onMotion);
-  show(0); controls.hidden = false; setPaused(paused);
+  root.classList.add('is-enhanced'); show(0, false); controls.hidden = false; setPaused(paused);
   return () => {
-    win.clearInterval(timer);
-    prev.removeEventListener('click', onPrev); next.removeEventListener('click', onNext); toggle.removeEventListener('click', onToggle);
+    win.clearInterval(timer); win.clearTimeout(fadeTimer);
+    toggle.removeEventListener('click', onToggle);
     root.removeEventListener('mouseenter', onEnter); root.removeEventListener('mouseleave', onLeave);
     root.removeEventListener('focusin', onFocus); root.removeEventListener('focusout', onBlur);
     doc.removeEventListener('visibilitychange', onVisibility); media?.removeEventListener?.('change', onMotion);
-    controls.hidden = true; slides.forEach(slide => { slide.hidden = false; });
+    controls.hidden = true; root.classList.remove('is-enhanced');
+    slides.forEach(slide => { reveal(slide); slide.classList.remove('is-entering'); });
   };
 }
