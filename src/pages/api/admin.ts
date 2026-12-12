@@ -28,6 +28,7 @@
  *    VERCEL_TEAM_ID        team_QNzRaD0U71Gj5fQGxgvOFTHD
  * ─────────────────────────────────────────────────────────────
  */
+import { validasiPoster } from '../../data/iklan-poster.mjs';
 import crypto from 'node:crypto';
 import { bersihkanHtml, adaIsiHtml } from '../../data/sanitize.js';
 import { statistikUntukDashboard, formatDurasi } from '../../data/statistik.mjs';
@@ -624,6 +625,19 @@ export async function ALL({ request }) {
         return json({ error: 'Artikel tidak ditemukan.' }, 404);
 
       await writeFile(FILES.articles, next, `Hapus artikel: ${slug}`, sha);
+      return json({ ok: true, build: await triggerBuild() });
+    }
+
+    /* Poster mempunyai penyimpanan terpisah; hanya field ini yang ditimpa. */
+    if (action === 'save-poster-ads' && method === 'POST') {
+      const input = await request.json();
+      let posters;
+      try { posters = validasiPoster(input?.posters); }
+      catch (e) { return json({ error: e instanceof Error ? e.message : 'Data poster tidak valid.' }, 400); }
+      const { data: current, sha } = await readFile(FILES.ads);
+      const ads = current || {};
+      ads.posterAds = posters;
+      await writeFile(FILES.ads, ads, 'Ubah iklan poster', sha);
       return json({ ok: true, build: await triggerBuild() });
     }
 
