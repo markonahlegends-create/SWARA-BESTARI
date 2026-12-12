@@ -243,5 +243,13 @@
       "image": "/img/sponsor-screenshot-2026-12-07-002431-43dsc.png",
       "href": ""
     }
+  ],
+  "posterAds": [
+    {
+      "name": "Nur Irwantoro, MPd - Bendahara DPC Partai Gerindra Kota Cilegon",
+      "image": "/img/iklan-poster-whatsapp-image-2026-12-12-at-130044-16vv1.jpg",
+      "href": "",
+      "active": true
+    }
   ]
 }
