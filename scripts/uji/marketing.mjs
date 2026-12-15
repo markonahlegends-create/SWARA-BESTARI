@@ -8,9 +8,11 @@ const login = await ALL({ request: request('login','POST',{ password:'password' 
 const cookie = login.headers.get('set-cookie').split(';')[0];
 const same = { cookie, origin:'https://site.example', 'Content-Type':'application/json' };
 let calls = [];
+let contactStatus = 'ditinjau';
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, opts) => {
   calls.push({url,opts});
+  if (String(url).includes('select=id,organisasi,email,status')) return Response.json([{id:'37c63172-1111-4111-8111-111111111111',organisasi:'Mitra',email:'hello@example.com',status:contactStatus}]);
   if (opts?.method === 'PATCH') return Response.json([{id:'37c63172-1111-4111-8111-111111111111',...JSON.parse(opts.body)}]);
   if (opts?.method === 'POST') return Response.json([JSON.parse(opts.body)]);
   return Response.json([{ organisasi:'Mitra', status:'riset' }]);
@@ -28,6 +30,22 @@ try {
   assert.equal(response.status,200); const inserted = JSON.parse(calls.at(-1).opts.body); assert.equal(inserted.email,'hello@example.com'); assert.equal(inserted.status,'riset');
   response = await ALL({ request:request('marketing-update','POST',{ id:'37c63172-1111-4111-8111-111111111111', status:'berdiskusi',catatan:'hasil',tindak_lanjut:'2026-12-01T09:00:00+07:00',email:'other@example.com' },same) });
   assert.equal(response.status,200); const patch=JSON.parse(calls.at(-1).opts.body); assert.equal(patch.tindak_lanjut,'2026-12-01T02:00:00.000Z'); assert.equal(patch.email,undefined);
+  const proposal = {id:'37c63172-1111-4111-8111-111111111111',subjek:'Usulan',isi:'Isi proposal',reviewPenerima:true,reviewIsi:true};
+  const beforePrepare = calls.length;
+  assert.equal((await ALL({request:request('marketing-prepare','POST',proposal,{'Content-Type':'application/json',origin:'https://site.example'})})).status,401);
+  assert.equal(calls.length,beforePrepare);
+  assert.equal((await ALL({request:request('marketing-prepare','POST',proposal,{...same,origin:'https://evil.example'})})).status,403);
+  assert.equal(calls.length,beforePrepare);
+  response = await ALL({request:request('marketing-prepare','POST',proposal,same)});
+  assert.equal(response.status,200); assert.deepEqual((await response.json()).proposal,{organisasi:'Mitra',email:'hello@example.com',subjek:'Usulan',isi:'Isi proposal'});
+  assert.equal(calls.at(-1).opts.method,undefined, 'persiapan hanya membaca database');
+  contactStatus = 'berhenti';
+  assert.notEqual((await ALL({request:request('marketing-prepare','POST',proposal,same)})).status,200);
+  contactStatus = 'ditolak';
+  assert.notEqual((await ALL({request:request('marketing-prepare','POST',proposal,same)})).status,200);
+  contactStatus = 'ditinjau';
+  assert.notEqual((await ALL({request:request('marketing-prepare','POST',{...proposal,reviewIsi:false},same)})).status,200);
+  assert.notEqual((await ALL({request:request('marketing-prepare','POST',{...proposal,subjek:'Satu\nBcc: x'},same)})).status,200);
   assert.throws(()=>validasiKontak({organisasi:'X',email:'x@example.com',sumber:'javascript:alert(1)'}));
   assert.throws(()=>validasiKontak({organisasi:'X',email:'invalid',sumber:'https://example.com'}));
   assert.throws(()=>validasiPerubahan({id:'x',status:'berhasil'}));

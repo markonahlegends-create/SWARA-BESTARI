@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { JSDOM } from 'jsdom';
+
+const html = fs.readFileSync('dist/client/admin/index.html', 'utf8');
+const src = html.match(/<script[^>]*src="([^"]+)"/)[1];
+const script = fs.readFileSync(`dist/client${src}`, 'utf8');
+const dom = new JSDOM(html, {runScripts:'outside-only',url:'https://example.test/admin/'});
+const w=dom.window, d=w.document;
+const id='37c63172-1111-4111-8111-111111111111';
+const contacts=[{id,organisasi:'Mitra & Seni',email:'mitra@example.test',status:'ditinjau',sumber:'https://example.test/',bidang:'Budaya'}, {id:'blocked',organisasi:'Berhenti',email:'stop@example.test',status:'berhenti',sumber:'https://example.test/'}];
+let prepared=0, pending=null;
+const response=(body,ok=true)=>({ok,status:ok?200:400,json:async()=>body});
+w.scrollTo=()=>{};
+w.fetch=async (url,opts={})=>{
+  const u=String(url);
+  if(u.includes('action=session')) return response({authed:true});
+  if(u.includes('action=marketing-list')) return response({kontak:contacts});
+  if(u.includes('action=marketing-prepare')) {
+    prepared++;
+    const p=JSON.parse(opts.body);
+    assert.equal(p.reviewPenerima,true); assert.equal(p.reviewIsi,true);
+    const result=response({proposal:{organisasi:contacts[0].organisasi,email:contacts[0].email,subjek:p.subjek,isi:p.isi}});
+    if(pending) return new Promise(resolve=>{pending=()=>resolve(result);});
+    return result;
+  }
+  if(u.includes('action=content')) return response({articles:[],ads:{adSlots:{},adPackages:[],audience:[],adFormats:[]},settings:{site:{},rubrik:[],editorNote:{}},podcast:{videos:[]},contributors:{people:[]},stats:{daily:[]}});
+  return response({ok:true});
+};
+const errors=[];w.addEventListener('error',e=>errors.push(e.message));w.eval(script);
+const wait=()=>new Promise(r=>setTimeout(r,80));
+await wait(); d.querySelector('[data-view=marketing].snav').click(); await wait();
+const form=d.querySelector('#m-proposal'), recipient=d.querySelector('#m-recipient');
+assert.equal(recipient.options.length,3); assert.equal(recipient.options[2].disabled,true);
+recipient.value=id; recipient.dispatchEvent(new w.Event('change',{bubbles:true}));
+const check1=d.querySelector('#m-review-recipient'),check2=d.querySelector('#m-review-content');
+check1.click();check2.click(); assert.ok(check1.checked && check2.checked);
+form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await wait();
+assert.equal(prepared,1);assert.equal(d.querySelector('#m-preview').hidden,false);
+const href=new URL(d.querySelector('#m-gmail').href);
+assert.equal(href.origin,'https://mail.google.com');assert.equal(href.searchParams.get('authuser'),'alvarendrakusumah1804@gmail.com');assert.equal(href.searchParams.get('to'),'mitra@example.test');
+assert.equal(href.searchParams.get('su'),d.querySelector('#m-subject').value);
+assert.equal(d.querySelector('#m-gmail').getAttribute('rel'),'noopener noreferrer');
+check2.click();assert.equal(d.querySelector('#m-preview').hidden,true);assert.equal(d.querySelector('#m-gmail').hasAttribute('href'),false);
+check2.click();d.querySelector('#m-subject').value='Revisi';d.querySelector('#m-subject').dispatchEvent(new w.Event('input',{bubbles:true}));
+assert.ok(!check1.checked && !check2.checked);
+check1.click();check2.click();pending=true;
+form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await wait();
+d.querySelector('#m-body').value='Diubah setelah review';d.querySelector('#m-body').dispatchEvent(new w.Event('input',{bubbles:true}));pending();await wait();
+assert.equal(d.querySelector('#m-preview').hidden,true);assert.equal(d.querySelector('#m-gmail').hasAttribute('href'),false);
+assert.deepEqual(errors,[]);w.close();
+console.log('✅ Proposal: review individu, kontak berhenti diblokir, draf Gmail dan pembatalan saat isi berubah.');

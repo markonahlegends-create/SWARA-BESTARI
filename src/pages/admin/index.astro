@@ -526,8 +526,39 @@ const SITE = 'Swara Bestari';
         <!-- ═══ MARKETING: CRM manual, tanpa pengiriman otomatis ═══ -->
         <section class="view" data-view="marketing" hidden>
           <header class="vh"><div><span class="eyebrow">Kemitraan &amp; pertumbuhan</span><h1 class="vh__title">Marketing</h1></div><div class="vh__actions"><button type="button" class="btn btn--ghost" id="m-refresh">Muat ulang</button></div></header>
-          <div class="panel m-banner"><strong>Fondasi database &amp; laporan</strong><p>Daftar ini untuk riset dan pemantauan manual. AI, Gmail, pengiriman dan pengingat otomatis belum aktif. Jadwal di sini hanya catatan, bukan jadwal kirim. Kontak publik belum tentu memberi izin pemasaran.</p></div>
+          <div class="panel m-banner"><strong>Proposal ditinjau, dikirim satu per satu</strong><p>Siapkan proposal di sini, lalu periksa dan kirim sendiri di Gmail. Tidak ada pengiriman otomatis. Kontak publik bukan bukti izin; jadwal hanya catatan, bukan jadwal kirim.</p></div>
           <div class="m-kpis" id="m-kpis" aria-label="Ringkasan pipeline"></div>
+          <div class="panel" id="m-proposal-panel">
+            <div class="panel__h"><div><h2 class="panel__t">Siapkan proposal</h2><p class="stp__sub">Satu penerima per proposal · Anda yang menekan Kirim di Gmail.</p></div></div>
+            <form id="m-proposal" class="m-proposal">
+              <label class="fld"><span class="fld__label">Penerima dari database</span><select class="inp" id="m-recipient" required><option value="">Muat daftar kontak terlebih dahulu</option></select></label>
+              <label class="fld"><span class="fld__label">Subjek</span><input class="inp" id="m-subject" maxlength="180" required value="Usulan kerja sama Swara Bestari" /></label>
+              <label class="fld"><span class="fld__label">Isi email dan tautan proposal</span><textarea class="inp inp--area" id="m-body" rows="9" maxlength="3000" required>Yth. Tim Kemitraan,
+
+Perkenalkan, kami dari Swara Bestari, media seni dan kebudayaan. Kami ingin mengajukan usulan kerja sama yang relevan dengan kegiatan Anda.
+
+Tautan proposal:
+
+Apabila berkenan, kami siap berdiskusi lebih lanjut. Jika tidak ingin dihubungi lagi terkait penawaran ini, silakan beri tahu kami dengan membalas email ini.
+
+Salam,
+Tim Swara Bestari
+PT Krakatau Mediatama Perkasa</textarea></label>
+              <label class="m-consent"><input type="checkbox" id="m-review-recipient" required /> Saya telah memeriksa penerima, relevansi dan dasar komunikasi/izin yang sesuai; alamat publik saja bukan izin.</label>
+              <label class="m-consent"><input type="checkbox" id="m-review-content" required /> Saya telah meninjau isi, subjek dan tautan proposal untuk penerima ini.</label>
+              <div><button class="btn btn--gold" type="submit">Tinjau sebelum membuka Gmail</button></div>
+            </form>
+            <div id="m-preview" class="m-preview" hidden>
+              <strong>Periksa sekali lagi</strong>
+              <p>Pengirim yang diinginkan: <b>alvarendrakusumah1804@gmail.com</b>. Pastikan akun ini aktif di Gmail sebelum mengirim; dashboard tidak dapat menjamin akun yang dipilih Gmail.</p>
+              <p>Penerima: <b id="m-preview-recipient"></b></p>
+              <p>Subjek: <b id="m-preview-subject"></b></p>
+              <pre id="m-preview-body"></pre>
+              <a id="m-gmail" class="btn btn--gold" target="_blank" rel="noopener noreferrer">Buka draf di Gmail ↗</a>
+              <p class="fld__hint">Email belum dikirim. Periksa pengirim, penerima dan isi di Gmail, lalu tekan Kirim sendiri. Isi draf berada dalam tautan dan dapat tersimpan di riwayat browser; jangan masukkan data rahasia. Perbarui progres secara manual setelah memeriksa Gmail.</p>
+            </div>
+            <p id="m-proposal-message" role="status" aria-live="polite"></p>
+          </div>
           <div class="panel"><div class="panel__h"><div><h2 class="panel__t">Tambah calon mitra</h2><p class="stp__sub">Gunakan kontak organisasi yang relevan dan cantumkan halaman sumber.</p></div></div>
             <form id="m-add" class="m-form">
               <label class="fld"><span class="fld__label">Organisasi</span><input class="inp" name="organisasi" maxlength="160" required /></label>
@@ -2025,8 +2056,9 @@ const SITE = 'Swara Bestari';
 
       /* ══ Responsif ══ */
       @media (max-width: 900px) {
-        .app { grid-template-columns: 1fr; }
+        .app { grid-template-columns: minmax(0, 1fr); }
         .side {
+          min-width: 0;
           position: static;
           height: auto;
           flex-direction: row;
@@ -2036,7 +2068,7 @@ const SITE = 'Swara Bestari';
         }
         .side__brand { border: 0; padding: 0 0.5rem 0 0; }
         .side__name { display: none; }
-        .side__nav { flex-direction: row; overflow-x: auto; padding: 0; flex: 1; }
+        .side__nav { flex-direction: row; overflow-x: auto; padding: 0; flex: 1; min-width: 0; }
         .snav { white-space: nowrap; padding: 0.45rem 0.6rem; }
         .snav svg { display: none; }
         .side__foot { border: 0; padding: 0; flex-direction: row; }
@@ -2073,6 +2105,14 @@ const SITE = 'Swara Bestari';
       .m-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:1rem; margin-bottom:1rem; }
       .m-kpi { background:#fff; border-radius:10px; padding:1rem; box-shadow:0 3px 18px rgba(24,31,45,.045); }
       .m-kpi strong { display:block; font-size:1.65rem; } .m-kpi span { color:#68707a; font-size:.8rem; }
+      .m-proposal { display:grid; gap:.9rem; }
+      .m-consent { display:flex; gap:.65rem; align-items:flex-start; font-size:.86rem; line-height:1.5; }
+      .m-consent input { margin-top:.2rem; flex:none; }
+      .m-preview { margin-top:1rem; padding:1rem; border:1px solid #d4c29d; border-radius:8px; background:#faf8f2; display:grid; gap:.7rem; }
+      .m-preview[hidden] { display:none; }
+      .m-preview p { margin:0; line-height:1.5; overflow-wrap:anywhere; }
+      .m-preview pre { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; }
+      .m-preview .btn { justify-self:start; }
       .m-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:1rem; align-items:end; }
       .m-list { display:grid; gap:1rem; margin-top:1rem; } .m-card { border:1px solid #e5e5e5; border-radius:8px; padding:1rem; display:grid; gap:.8rem; }
       .m-card h3 { margin:0; overflow-wrap:anywhere; } .m-card p { margin:0; overflow-wrap:anywhere; } .m-card a { overflow-wrap:anywhere; }
@@ -2167,7 +2207,8 @@ const SITE = 'Swara Bestari';
           const data = await api('marketing-list');
           marketingKontak = Array.isArray(data.kontak) ? data.kontak : [];
           renderMarketing();
-        } catch (e) { marketingKontak = []; $('#m-kpis').replaceChildren(); $('#m-list').replaceChildren(); $('#m-message').textContent = e.message || 'Database tidak tersedia.'; }
+          renderMarketingRecipients();
+        } catch (e) { marketingKontak = []; renderMarketingRecipients(); $('#m-kpis').replaceChildren(); $('#m-list').replaceChildren(); $('#m-message').textContent = e.message || 'Database tidak tersedia.'; }
       }
       function renderMarketing() {
         const boxes = [['Kontak', marketingKontak.length], ['Riset', marketingKontak.filter(c => c.status === 'riset').length], ['Berdiskusi', marketingKontak.filter(c => c.status === 'berdiskusi').length], ['Berhasil', marketingKontak.filter(c => c.status === 'berhasil').length]];
@@ -2191,6 +2232,64 @@ const SITE = 'Swara Bestari';
           list.append(card);
         });
       }
+      let versiProposal = 0;
+      function batalkanPratinjauProposal() {
+        versiProposal++;
+        $('#m-preview').hidden = true;
+        $('#m-gmail').removeAttribute('href');
+        $('#m-proposal-message').textContent = '';
+      }
+      function renderMarketingRecipients() {
+        const daftar = $('#m-recipient');
+        const selected = daftar.value;
+        daftar.replaceChildren();
+        const awal = document.createElement('option'); awal.value = ''; awal.textContent = 'Pilih penerima…'; daftar.append(awal);
+        marketingKontak.forEach(c => {
+          const o = document.createElement('option'); o.value = c.id;
+          o.textContent = `${c.organisasi} — ${c.email}${['ditolak','berhenti'].includes(c.status) ? ' (tidak dapat dihubungi)' : ''}`;
+          o.disabled = ['ditolak','berhenti'].includes(c.status); daftar.append(o);
+        });
+        daftar.value = [...daftar.options].some(o => o.value === selected && !o.disabled) ? selected : '';
+        batalkanPratinjauProposal();
+      }
+      $('#m-proposal').addEventListener('input', e => {
+        if (e.target.id === 'm-review-recipient' || e.target.id === 'm-review-content') {
+          if (!e.target.checked) batalkanPratinjauProposal();
+          return;
+        }
+        $('#m-review-recipient').checked = false;
+        $('#m-review-content').checked = false;
+        batalkanPratinjauProposal();
+      });
+      $('#m-proposal').addEventListener('change', e => {
+        // Mengubah isi atau penerima membatalkan persetujuan; mencentang
+        // kotak review sendiri tidak boleh membatalkan kotak lainnya.
+        if (e.target.id === 'm-review-recipient' || e.target.id === 'm-review-content') return;
+        $('#m-review-recipient').checked = false;
+        $('#m-review-content').checked = false;
+        batalkanPratinjauProposal();
+      });
+      $('#m-proposal').addEventListener('submit', async e => {
+        e.preventDefault();
+        const btn = e.currentTarget.querySelector('button');
+        const data = { id:$('#m-recipient').value, subjek:$('#m-subject').value, isi:$('#m-body').value, reviewPenerima:$('#m-review-recipient').checked, reviewIsi:$('#m-review-content').checked };
+        // Jangan menampilkan hasil yang kedaluwarsa jika form diedit selama request.
+        const snapshot = JSON.stringify(data);
+        batalkanPratinjauProposal(); const versi = versiProposal; btn.disabled = true;
+        try {
+          const {proposal} = await api('marketing-prepare', data);
+          const sekarang = { id:$('#m-recipient').value, subjek:$('#m-subject').value, isi:$('#m-body').value, reviewPenerima:$('#m-review-recipient').checked, reviewIsi:$('#m-review-content').checked };
+          if (versi !== versiProposal || JSON.stringify(sekarang) !== snapshot) throw new Error('Isi atau status berubah saat diperiksa. Tinjau dan siapkan kembali.');
+          const params = new URLSearchParams({authuser:'alvarendrakusumah1804@gmail.com', view:'cm', fs:'1', to:proposal.email, su:proposal.subjek, body:proposal.isi});
+          $('#m-gmail').href = `https://mail.google.com/mail/?${params}`;
+          $('#m-preview-recipient').textContent = `${proposal.organisasi} — ${proposal.email}`;
+          $('#m-preview-subject').textContent = proposal.subjek;
+          $('#m-preview-body').textContent = proposal.isi;
+          $('#m-preview').hidden = false;
+          $('#m-proposal-message').textContent = 'Proposal siap ditinjau di Gmail. Belum ada email yang dikirim.';
+        } catch (err) { $('#m-proposal-message').textContent = err.message || 'Tidak dapat menyiapkan proposal.'; }
+        finally { btn.disabled = false; }
+      });
       $('#m-refresh').addEventListener('click', refreshMarketing);
       $('#m-search').addEventListener('input', renderMarketing);
       $('#m-add').addEventListener('submit', async e => {

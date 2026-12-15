@@ -1,4 +1,4 @@
-// Server-only CRM tahap pertama: tidak mempunyai kemampuan mengirim email.
+// Server-only CRM dan validasi persiapan proposal; tidak mengirim email.
 const statuses = new Set(['riset', 'ditinjau', 'dihubungi', 'berdiskusi', 'berhasil', 'ditolak', 'berhenti']);
 const str = (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 export function validasiKontak(input) {
@@ -47,4 +47,22 @@ export async function ubahKontak(input) {
   const hasil = await db(`?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
   if (!hasil.length) throw new Error('Kontak tidak ditemukan.');
   return hasil;
+}
+
+// Persiapan manual: cek ulang status kontak di database, bukan data browser.
+// Ini tidak mengirim email dan tidak membuktikan izin atau keberhasilan kirim.
+export async function siapkanProposal(input) {
+  const id = typeof input?.id === 'string' ? input.id : '';
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new Error('Pilih kontak yang valid.');
+  if (input?.reviewPenerima !== true || input?.reviewIsi !== true) throw new Error('Tinjau penerima, dasar komunikasi, dan isi proposal terlebih dahulu.');
+  const subjek = typeof input.subjek === 'string' ? input.subjek.trim() : '';
+  const isi = typeof input.isi === 'string' ? input.isi.trim() : '';
+  if (!subjek || subjek.length > 180 || /[\x00-\x1f\x7f]/.test(subjek)) throw new Error('Subjek wajib diisi tanpa karakter kontrol, maksimal 180 karakter.');
+  if (!isi || isi.length > 3000 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(isi)) throw new Error('Isi proposal wajib diisi, maksimal 3.000 karakter.');
+  const kontak = await db(`?id=eq.${id}&select=id,organisasi,email,status&limit=1`);
+  const c = kontak[0];
+  if (!c) throw new Error('Kontak tidak ditemukan. Muat ulang daftar kontak.');
+  if (!['riset', 'ditinjau', 'dihubungi', 'berdiskusi', 'berhasil'].includes(c.status)) throw new Error('Kontak menolak, berhenti, atau statusnya tidak valid. Proposal tidak dapat disiapkan.');
+  if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(c.email)) throw new Error('Alamat penerima tidak valid.');
+  return { organisasi: c.organisasi, email: c.email, subjek, isi };
 }

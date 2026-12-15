@@ -32,7 +32,7 @@ import { validasiPoster } from '../../data/iklan-poster.mjs';
 import crypto from 'node:crypto';
 import { bersihkanHtml, adaIsiHtml } from '../../data/sanitize.js';
 import { statistikUntukDashboard, formatDurasi } from '../../data/statistik.mjs';
-import { daftarKontak, tambahKontak, ubahKontak } from '../../data/marketing.mjs';
+import { daftarKontak, tambahKontak, ubahKontak, siapkanProposal } from '../../data/marketing.mjs';
 
 export const prerender = false;
 
@@ -401,6 +401,7 @@ export async function ALL({ request }) {
         return json({ error: 'Permintaan tidak sah.' }, 403);
       }
       const body = await request.json();
+      if (action === 'marketing-prepare') return json({ proposal: await siapkanProposal(body) });
       if (action === 'marketing-add') return json({ kontak: await tambahKontak(body) });
       if (action === 'marketing-update') return json({ kontak: await ubahKontak(body) });
       return json({ error: 'Tindakan tidak dikenal.' }, 404);

@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { JSDOM } from 'jsdom';
 
 const DATA = 'src/data/content/articles.json';
 const HTML = 'dist/client/index.html';
@@ -58,6 +59,19 @@ try {
   cek('Tidak ada keadaan kosong saat ada artikel', !html.includes('Belum ada tulisan yang terbit'));
   cek('Halaman artikel benar-benar dibuat',
     fs.existsSync('dist/client/tulisan/artikel-baru-uji/index.html'));
+
+  // Kronik: empat artikel terbaru di beranda; halaman rubrik tetap lengkap.
+  const kronik = Array.from({ length: 6 }, (_, i) => ({ ...artikelBaru, slug:`kronik-uji-${i}`, title:`Kronik Uji ${i}`, rubrik:'kronik', date:`2026-11-${String(i + 10).padStart(2,'0')}`, feature:false }));
+  kronik.push({ ...artikelBaru, slug:'kronik-draf-uji', title:'Kronik Draf Uji', rubrik:'kronik', date:'2026-12-20', status:'draft', feature:false });
+  fs.writeFileSync(DATA, JSON.stringify(kronik, null, 2) + '\n');
+  const kronikHtml = bangun();
+  const halaman = new JSDOM(kronikHtml).window.document;
+  const kartu = [...halaman.querySelectorAll('.kb__card')];
+  cek('Kronik beranda maksimal empat artikel terbaru', kartu.length === 4 && kartu.map(a => a.getAttribute('href')).join(',') === [5,4,3,2].map(i => `/tulisan/kronik-uji-${i}`).join(','));
+  cek('Kronik tidak menampilkan draf', !halaman.querySelector('.kb').textContent.includes('Kronik Draf Uji'));
+  cek('Tombol Kronik Lainnya menuju rubrik', halaman.querySelector('.kb__more-link')?.getAttribute('href') === '/rubrik/kronik' && halaman.querySelector('.kb__more-link').textContent.includes('Kronik Lainnya'));
+  const rubrikHtml = fs.readFileSync('dist/client/rubrik/kronik/index.html','utf8');
+  cek('Semua enam artikel terbit tetap ada di rubrik', kronik.slice(0,6).every(a => rubrikHtml.includes(`/tulisan/${a.slug}`)) && !rubrikHtml.includes('Kronik Draf Uji'));
 
   /* Nol artikel: situs harus tetap terbangun dan menampilkan pesan jujur,
      bukan halaman rusak atau build gagal. */
