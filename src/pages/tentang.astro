@@ -88,6 +88,18 @@ import { site, rubrik } from '../data/site.js';
         <div><dt>Pimpinan Redaksi</dt><dd>Indra Kusumah</dd></div>
         <div><dt>Pimpinan Perusahaan</dt><dd>Indra Kusumah</dd></div>
         <div><dt>IT</dt><dd>Fadil</dd></div>
+        <div><dt>Tim Redaksi</dt><dd>Umarudin<br />Endi S<br />Jenar Mahesa<br />Hilal</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section legalitas" id="legalitas" aria-labelledby="legalitas-title">
+    <div class="wrap">
+      <span class="eyebrow">Badan usaha</span>
+      <h2 class="legalitas__title" id="legalitas-title">Legalitas</h2>
+      <dl class="legalitas__list">
+        <div><dt>Perusahaan</dt><dd>PT Krakatau Mediatama Perkasa</dd></div>
+        <div><dt>NPWP</dt><dd>619652969417000</dd></div>
       </dl>
     </div>
   </section>
@@ -179,6 +191,11 @@ import { site, rubrik } from '../data/site.js';
 </Base>
 
 <style>
+  .legalitas__title { font-family: var(--serif-display); font-size: clamp(2rem, 4vw, 3rem); font-weight: 500; margin: .7rem 0 2rem; }
+  .legalitas__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 1.5rem; }
+  .legalitas__list div { border-top: 1px solid var(--line); padding-top: 1rem; }
+  .legalitas__list dt { font-family: var(--sans); color: var(--muted); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
+  .legalitas__list dd { font-family: var(--serif-display); font-size: 1.4rem; margin: .5rem 0 0; overflow-wrap: anywhere; }
   .redaksi { background: var(--paper-2); }
   .redaksi__title { font-family: var(--serif-display); font-size: clamp(2rem, 4vw, 3rem); font-weight: 500; margin: .7rem 0 2rem; }
   .redaksi__list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 1.5rem; }
