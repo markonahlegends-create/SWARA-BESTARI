@@ -696,6 +696,15 @@ const SITE = 'Swara Bestari';
                     data-placeholder="Mulai menulis di sini… Tekan Enter untuk paragraf baru."
                     spellcheck="true"
                   ></div>
+                  <div class="wed__image-controls">
+                    <label>Gambar dalam isi artikel
+                      <select id="wed-image-select" disabled aria-describedby="wed-image-delete-help">
+                        <option value="">Tidak ada gambar</option>
+                      </select>
+                    </label>
+                    <button type="button" class="btn btn--ghost" id="wed-image-delete" disabled>Hapus gambar terpilih</button>
+                    <span class="fld__hint" id="wed-image-delete-help">Pilih gambar dari daftar atau ketuk gambarnya, lalu hapus. Simpan artikel untuk menerapkan perubahan. Berkas asli tidak dihapus.</span>
+                  </div>
                 </div>
 
                 <div class="wed__hint">
@@ -1842,6 +1851,11 @@ const SITE = 'Swara Bestari';
       }
       .imgprev.is-on { display: block; }
 
+      .wed__image-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: .8rem; }
+      .wed__image-controls label { font-weight: 600; font-size: .86rem; }
+      .wed__image-controls select { max-width: 100%; min-width: min(100%, 220px); padding: .55rem; }
+      .wed__image-controls .fld__hint { flex-basis: 100%; }
+
       /* ══ Laci editor ══ */
       .drawer { position: fixed; inset: 0; z-index: 900; }
       .drawer[hidden] { display: none; }
@@ -2795,6 +2809,72 @@ const SITE = 'Swara Bestari';
         area.classList.toggle('is-kosong', !ada);
       }
 
+      // Pilihan berada di luar contenteditable agar bisa dipakai dengan keyboard
+      // dan layar sentuh, tanpa menyimpan kontrol atau atribut ke artikel.
+      function wedDaftarGambar(pilih = null) {
+        const area = wedArea();
+        const daftar = $('#wed-image-select');
+        const hapus = $('#wed-image-delete');
+        const gambar = [...area.querySelectorAll('img')];
+        daftar.replaceChildren();
+        const awal = document.createElement('option');
+        awal.value = '';
+        awal.textContent = gambar.length ? 'Pilih gambar…' : 'Tidak ada gambar';
+        daftar.append(awal);
+        gambar.forEach((img, i) => {
+          const opsi = document.createElement('option');
+          opsi.value = String(i);
+          const keterangan = img.closest('figure')?.querySelector('figcaption')?.textContent || img.alt || 'Tanpa keterangan';
+          opsi.textContent = `Gambar ${i + 1} — ${keterangan.trim().slice(0, 80)}`;
+          daftar.append(opsi);
+        });
+        const indeks = pilih ? gambar.indexOf(pilih) : -1;
+        daftar.value = indeks < 0 ? '' : String(indeks);
+        daftar.disabled = wedUnggahBerjalan || !gambar.length;
+        hapus.disabled = wedUnggahBerjalan || indeks < 0;
+      }
+
+      $('#wed-image-select').addEventListener('change', (e) => {
+        $('#wed-image-delete').disabled = !e.target.value;
+      });
+      $('#wed-area').addEventListener('click', (e) => {
+        if (e.target.tagName === 'IMG') {
+          // Foto lama dapat berada dalam tautan; klik untuk memilihnya tidak
+          // boleh menavigasi keluar dari editor dan membuang draf.
+          e.preventDefault();
+          wedDaftarGambar(e.target);
+        }
+      });
+      $('#wed-image-delete').addEventListener('click', () => {
+        const area = wedArea();
+        const nilai = $('#wed-image-select').value;
+        if (nilai === '' || wedUnggahBerjalan) return;
+        const img = area.querySelectorAll('img')[Number(nilai)];
+        if (!img) { wedDaftarGambar(); return; }
+        const figure = img.closest('figure');
+        let target = img;
+        if (figure && area.contains(figure) && figure.querySelectorAll('img').length === 1) {
+          // Hapus keterangan yang memang milik foto, tetapi jangan buang teks
+          // atau media lain yang mungkin ada dalam figure artikel lama.
+          const sisa = figure.cloneNode(true);
+          sisa.querySelectorAll('img, figcaption').forEach((el) => el.remove());
+          if (!sisa.textContent.trim() && !sisa.querySelector('hr, video, iframe')) target = figure;
+        }
+        area.focus();
+        const range = document.createRange();
+        range.selectNode(target);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        // Perintah native mempertahankan undo di browser bila tersedia.
+        try { document.execCommand('delete', false); } catch { /* fallback */ }
+        if (area.contains(target)) target.remove();
+        wedRangeGambar = null;
+        wedTandaiKosong();
+        wedDaftarGambar();
+        $('#wed-image-note').textContent = 'Gambar dihapus dari isi. Simpan artikel untuk menerapkan perubahan.';
+      });
+
       /** Isi kanvas dengan HTML (dipakai saat membuka artikel). */
       function wedSet(html) {
         const area = wedArea();
@@ -2802,6 +2882,7 @@ const SITE = 'Swara Bestari';
         area.innerHTML = String(html || '');
         // Kalau kosong, sediakan satu paragraf agar kursor punya tempat.
         wedTandaiKosong();
+        wedDaftarGambar();
         wed.terakhir = area.innerHTML;
       }
 
@@ -2924,6 +3005,7 @@ const SITE = 'Swara Bestari';
         const caption = prompt('Keterangan foto (opsional):', '');
         if (caption === null) { e.target.value = ''; return; }
         wedUnggahBerjalan = true;
+        wedDaftarGambar();
         btn.disabled = true;
         area.contentEditable = 'false';
         note.textContent = 'Mengompres dan mengunggah foto…';
@@ -2969,6 +3051,7 @@ const SITE = 'Swara Bestari';
         } finally {
           area.contentEditable = 'true';
           wedUnggahBerjalan = false;
+          wedDaftarGambar();
           btn.disabled = false;
           e.target.value = '';
         }
@@ -2976,7 +3059,7 @@ const SITE = 'Swara Bestari';
 
       /* ── Penanda kosong mengikuti isi ── */
       document.addEventListener('input', (e) => {
-        if (e.target?.id === 'wed-area') wedTandaiKosong();
+        if (e.target?.id === 'wed-area') { wedTandaiKosong(); wedDaftarGambar(); }
       });
       document.addEventListener('keydown', (e) => {
         if (e.target?.id === 'wed-area' && e.key === 'Enter') setTimeout(wedTandaiKosong, 0);
