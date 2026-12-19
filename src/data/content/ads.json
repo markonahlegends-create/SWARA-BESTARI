@@ -246,12 +246,6 @@
   ],
   "posterAds": [
     {
-      "name": "Nur Irwantoro, MPd - Bendahara DPC Partai Gerindra Kota Cilegon",
-      "image": "/img/iklan-poster-whatsapp-image-2026-12-12-at-130044-16vv1.jpg",
-      "href": "",
-      "active": true
-    },
-    {
       "name": "BESTARI GROUP",
       "image": "/img/iklan-poster-nataru-prqqm.jpg",
       "href": "",
@@ -267,6 +261,12 @@
       "name": "MANG DHEPI CHANNEL",
       "image": "/img/iklan-poster-ucapan-natal-dan-tahun-baru-di-banten-so0p0.jpg",
       "href": "https://youtube.com/@mangdhepi?si=-6jL7bf8VEkMi3_w",
+      "active": true
+    },
+    {
+      "name": "NUR IRWANTORO, M.PD",
+      "image": "/img/iklan-poster-ucapan-natal-dan-tahun-baru-gerindra-cilegon-56ojr.jpg",
+      "href": "https://swara-bestari.vercel.app/",
       "active": true
     }
   ]
